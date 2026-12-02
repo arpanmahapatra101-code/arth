@@ -19,7 +19,7 @@ A FinTech course prototype that gives Indian families a complete financial check
 | Stress test | Job loss, hospitalisation, death, market crash, inflation: before vs after the plan |
 | Action plan | Prioritised steps with ₹ amounts and a downloadable report |
 
-**AI.** In the Claude-hosted version, AI fills the profile from a plain-language description, decodes uploaded policy PDFs, explains results in English, Hindi, Odia or Hinglish, and answers questions about the family's own plan. This GitHub version runs everything else without AI; the policy decoder falls back to a keyword scan.
+**AI.** In the Claude-hosted version, AI fills the profile from a plain-language description, decodes uploaded policy PDFs, explains results in English, Hindi, Odia or Hinglish, and answers questions about the family's own plan. On this GitHub version, AI works when the viewer adds their own free Gemini API key in the Ask Arth tab (the key stays in their browser and goes only to Google). Without a key everything else still works, and the policy decoder falls back to a keyword scan.
 
 **Methodology.** Ported from my FPWM client-plan model (KYC → ratio analysis → needs-based cover → goals → investable amount → Sharpe cut-off). All 34 key outputs were checked against the Excel model and match it.
 

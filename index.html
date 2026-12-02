@@ -113,6 +113,12 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
  <h2>Ask Arth about your plan</h2>
  <p class="lede">Ask anything about your own numbers. Arth answers from your profile and check-up, in the language you choose.</p>
  <div class="noai card soft"><p id="askNo">Connecting to AI…</p></div>
+ <div class="card" id="keyBox" style="display:none;margin:14px 0">
+  <h3>Switch on free AI with your own Gemini key</h3>
+  <p class="small">1. Open <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> and sign in with Google. 2. Click <b>Create API key</b> and copy it. 3. Paste it below. The key stays in this browser and is sent only to Google. Free-tier requests may be used by Google to improve its products, so use public documents, not a real family's private papers.</p>
+  <div class="fields"><label class="f">Gemini API key<input id="gKey" type="password" autocomplete="off" placeholder="AIza…"></label><label class="f">Model<input id="gModel" value="gemini-flash-latest"></label></div>
+  <div class="row"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gRem" style="width:auto;min-height:0"> Remember on this device</label><button class="pri" id="gSave" type="button">Switch on AI</button><button id="gOff" type="button">Remove key</button><span class="small mute" id="gMsg"></span></div>
+ </div>
  <div class="ai" style="flex-direction:column;gap:10px">
   <div class="row"><label class="small mute">Answer in <select id="lang" style="width:auto"><option>English</option><option>Hindi</option><option>Odia</option><option>Hinglish</option></select></label></div>
   <div class="chips" id="sugg"></div>
@@ -247,7 +253,7 @@ if(!P||!P.A)P=sample();
 let W={};let C=calc(P,W);
 const save=()=>{try{localStorage.setItem('arthP',JSON.stringify(P))}catch(e){}};
 let AI=null,DL=null,AIstate='checking';
-const aiWhy=()=>AIstate==='outside'?'AI features run only in the Claude version of Arth. This copy is running outside Claude (for example on GitHub), so use the Claude link for AI. Everything else works here.':AIstate==='checking'?'AI is still connecting. Try again in a few seconds.':AIstate==='on'?'':'Claude has not switched on AI for this page in this view. Open Arth on its own page in Claude (the open-in-full-page button on the artifact) and allow AI when asked.';
+const aiWhy=()=>AIstate==='outside'?'AI is off in this copy because it runs outside Claude. Add a free Gemini key in the Ask Arth tab to switch it on, or use the Claude link.':AIstate==='checking'?'AI is still connecting. Try again in a few seconds.':AIstate==='on'?'':'Claude has not switched on AI for this page in this view. Open Arth on its own page in Claude (the open-in-full-page button on the artifact) and allow AI when asked.';
 
 const VIEWS=[['overview','Overview'],['profile','Profile'],['health','Health check'],['protect','Protect'],['goals','Goals'],['invest','Invest'],['doctor','Portfolio doctor'],['discover','Discover'],['stress','Stress test'],['plan','Action plan'],['ask','Ask Arth']];
 $('#nav').innerHTML=VIEWS.map(([k,t])=>`<a href="#${k}" data-v="${k}">${t}</a>`).join('');
@@ -538,6 +544,23 @@ DESCRIPTION: ${t}`,{modelTier:'default'});
   const base=blank();for(const k of Object.keys(j)){if(k in base&&j[k]!=null)base[k]=j[k]}base.A=P.A;base.risk=P.risk;P=base;upd();renderProfile();m.textContent='Profile filled. Check the figures below, then open the Overview.'}
  catch(err){m.textContent=err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again shortly.':'Could not read that: '+(err.message||err)}finally{b.disabled=false}});
 
+// ---------- bring-your-own-key AI (Gemini) for copies outside Claude ----------
+function geminiAI(key,model){const call=async(input,opts={},json=false)=>{const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
+ const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))};if(json)body.generationConfig={responseMimeType:'application/json'};
+ let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw{code:'network',message:'Could not reach Google. Check your internet connection.'}}
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status===429)throw{code:'rate_limited',message:'Free-tier limit reached'};if(!r.ok)throw{code:'api',message:(j.error&&j.error.message)||('HTTP '+r.status)};
+ const text=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');if(!text)throw{code:'api',message:'The AI returned an empty answer.'};
+ if(opts.onText)opts.onText({text,delta:text});return{text}};
+ const f=(i,o)=>call(i,o);f.json=async(i,o)=>{const{text}=await call(i,o,true);return JSON.parse(text.replace(/^\s*```(?:json)?\s*/,'').replace(/```\s*$/,''))};return f}
+async function useGemini(key,model,test){const m=$('#gMsg');const g=geminiAI(key,model);
+ if(test){m.textContent='Checking the key…';try{await g('Reply with the single word OK.')}catch(err){m.textContent='Key did not work: '+(err.message||err);return}}
+ AI=g;AIstate='on';document.body.classList.add('ai-on');m.textContent='AI is on (Gemini '+model+').';}
+$('#gSave').addEventListener('click',async()=>{const k=$('#gKey').value.trim(),md=$('#gModel').value.trim()||'gemini-flash-latest';if(!k){$('#gMsg').textContent='Paste your key first.';return}
+ try{if($('#gRem').checked){localStorage.setItem('arthGKey',k);localStorage.setItem('arthGModel',md)}else{localStorage.removeItem('arthGKey')}}catch(e){}
+ await useGemini(k,md,true)});
+$('#gOff').addEventListener('click',()=>{try{localStorage.removeItem('arthGKey')}catch(e){}$('#gKey').value='';AI=null;AIstate='outside';document.body.classList.remove('ai-on');$('#gMsg').textContent='Key removed from this browser.'});
+
 // ---------- routing ----------
 const R_={overview:renderOverview,profile:renderProfile,health:renderHealth,protect:renderProtect,goals:renderGoals,invest:renderInvest,doctor:renderDoctor,discover:renderDiscover,stress:renderStress,plan:renderPlan,ask:()=>{}};
 function show(){let v=location.hash.slice(1);if(!R_[v])v='overview';document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));C=calc(P,v==='goals'?W:{});if(v!=='goals'){/* keep what-ifs local to Goals */}R_[v]();document.querySelector('#nav a.on')?.scrollIntoView({block:'nearest',inline:'center'})}
@@ -546,7 +569,7 @@ $('#bSample').addEventListener('click',()=>{P=sample();W={};upd();show()});
 $('#bClear').addEventListener('click',()=>{P=blank();W={};upd();location.hash='#profile';show()});
 upd();show();
 (async()=>{let t=0;while(!(window.claude&&window.claude.use)&&t<50){await new Promise(r=>setTimeout(r,200));t++}
- if(!(window.claude&&window.claude.use)){AIstate='outside';$('#askNo').textContent=aiWhy();return}
+ if(!(window.claude&&window.claude.use)){AIstate='outside';$('#askNo').textContent=aiWhy();$('#keyBox').style.display='';let k=null,m=null;try{k=localStorage.getItem('arthGKey');m=localStorage.getItem('arthGModel')}catch(e){}if(m)$('#gModel').value=m;if(k){$('#gKey').value=k;$('#gRem').checked=true;useGemini(k,$('#gModel').value,false)}return}
  claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
  try{const s=await claude.use('sample');if(s){AI=s;AIstate='on';document.body.classList.add('ai-on')}else AIstate='null'}catch(e){AIstate='null'}
  $('#askNo').textContent=aiWhy()})();
