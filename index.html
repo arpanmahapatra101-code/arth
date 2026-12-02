@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arth – family AI CFO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics desk reporting on one family's money – finding first, figures, then what to do.
+   IDEA: an annual check-up report a family CFO would hand over, one chapter per question.
+   PICTURE: the score and the financial-planning pyramid, drawn large on the first screen.
+   COLOUR and TYPE: white, ink #14110f, ultramarine #1d2bd8, cool grey; warm red for gaps. Spectral + Inter.
+   LAYOUT: sticky chapter bar, one chapter at a time, ruled tables, figures right-aligned. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6170,#9da1b4);--line:light-dark(#e3e5ec,#262838);--soft:light-dark(#f4f5f9,#151726);--acc:light-dark(#1d2bd8,#8c96ff);--accs:light-dark(#e8eafc,#1c2150);--bad:light-dark(#b42318,#ff8a7a);--bads:light-dark(#fdecea,#3a1714);--mid:light-dark(#9a5b00,#f3b860);--mids:light-dark(#fff4e0,#33260f);--ok:light-dark(#1d2bd8,#8c96ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}
+p{margin:.3em 0 .8em;max-width:70ch}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;justify-content:space-between}
+.brand .who{color:var(--mute);font-size:14px}
+nav.ch{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.ch .scroll{display:flex;gap:4px;padding:6px max(4vw,16px);max-width:1240px;margin:0 auto;overflow-x:auto}
+nav.ch a{flex:none;padding:10px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-size:15px;white-space:nowrap}
+nav.ch a.on{background:var(--accs);color:var(--acc);font-weight:600}
+nav.ch a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+section.view{display:none}section.view.on{display:block}
+.lede{color:var(--mute);font-size:17px}
+.grid{display:grid;gap:clamp(16px,2.5vw,32px);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g2{display:grid;gap:clamp(16px,2.5vw,32px);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:860px){.g2{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2vw,22px);background:var(--bg)}
+.soft{background:var(--soft);border-color:transparent}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:18px 0}
+.kpis div{padding:12px 14px 12px 0}.kpis b{display:block;font:500 clamp(22px,2.6vw,30px)/1.15 Spectral,serif;white-space:nowrap}.kpis span{color:var(--mute);font-size:14px}
+.score{font:500 clamp(72px,10vw,120px)/.9 Spectral,serif;color:var(--acc)}
+.score small{font-size:.3em;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--accs);color:var(--acc)}.p-bad{background:var(--bads);color:var(--bad)}.p-mid{background:var(--mids);color:var(--mid)}
+.bad{color:var(--bad)}.good{color:var(--acc)}.mute{color:var(--mute)}.small{font-size:14px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:light-dark(#fff,#0d0e18);border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px;width:100%}
+textarea{min-height:110px;resize:vertical}
+td input,td select{min-height:36px;padding:5px 6px;font-size:15px}
+td input[type=number]{text-align:right}
+label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}label.f input,label.f select{margin-top:4px;color:var(--ink)}
+.fields{display:grid;gap:4px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+details.sec{border-top:1px solid var(--line);padding:6px 0}
+details.sec summary{cursor:pointer;font:500 20px Spectral,serif;padding:10px 0;list-style-position:outside}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.bar.bd i{background:var(--bad)}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.ai{display:none}.ai-on .ai{display:flex}.ai-on .noai{display:none}
+.aiout{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;margin-top:10px;display:none}
+.aiout.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:14px;cursor:pointer}
+.chips input{width:auto;min-height:0}
+.act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.act input{width:22px;height:22px;min-height:0;margin-top:3px}
+.act.done .t{text-decoration:line-through;color:var(--mute)}
+.tag{font-size:12px;font-weight:600;color:var(--mute)}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;padding:4px}
+.msg{padding:10px 14px;border-radius:12px;max-width:85%;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--acc);color:light-dark(#fff,#0d0e18)}.msg.a{align-self:flex-start;background:var(--soft)}
+.fig{position:relative}
+.note{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.brow{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="band brand">
+ <div><h1 style="margin:0">Arth <span class="mute" style="font-size:.5em">your family's AI CFO</span></h1></div>
+ <div class="row"><span class="who" id="who"></span><button id="bSample" type="button">Load sample family</button><button id="bClear" type="button">Start blank</button></div>
+</div></header>
+<nav class="ch"><div class="scroll" id="nav"></div></nav>
+<main>
+<section class="view band" id="v-overview"></section>
+<section class="view band" id="v-profile">
+ <h2>Your family, in one place</h2>
+ <p class="lede">Every chapter reads from this profile. Edit any figure and the whole check-up updates.</p>
+ <div class="card soft ai" style="flex-direction:column;gap:8px;margin-bottom:18px" id="qfBox">
+  <h3>Describe your family in your own words</h3>
+  <p class="small mute">Write it the way you'd tell a friend, in English or Hinglish. Arth fills in the form for you; check the figures afterwards.</p>
+  <textarea id="qfText" placeholder="I'm 29, work in Pune, take home 85k a month. Wife is a homemaker, one son aged 2. Rent is 22k, car EMI 9k. About 3 lakh in savings and 1.5 lakh in mutual funds. Company gives 5 lakh health cover. Want to buy a house in 6 years…"></textarea>
+  <div class="row"><button class="pri" id="qfGo" type="button">Fill my profile</button><span class="small mute" id="qfMsg"></span></div>
+ </div>
+ <div id="profForm"></div>
+</section>
+<section class="view band" id="v-health"></section>
+<section class="view band" id="v-protect"></section>
+<section class="view band" id="v-goals"></section>
+<section class="view band" id="v-invest"></section>
+<section class="view band" id="v-doctor"></section>
+<section class="view band" id="v-discover"></section>
+<section class="view band" id="v-stress"></section>
+<section class="view band" id="v-plan"></section>
+<section class="view band" id="v-ask">
+ <h2>Ask Arth about your plan</h2>
+ <p class="lede">Ask anything about your own numbers. Arth answers from your profile and check-up, in the language you choose.</p>
+ <div class="noai card soft"><p>The AI chat runs inside the Claude version of Arth. Everything else on this site works without it.</p></div>
+ <div class="ai" style="flex-direction:column;gap:10px">
+  <div class="row"><label class="small mute">Answer in <select id="lang" style="width:auto"><option>English</option><option>Hindi</option><option>Odia</option><option>Hinglish</option></select></label></div>
+  <div class="chips" id="sugg"></div>
+  <div class="chat card" id="chat"></div>
+  <form id="askF" class="row"><input id="askQ" placeholder="e.g. Should I stop my LIC policy?" style="flex:1"><button class="pri" type="submit">Ask</button></form>
+ </div>
+</section>
+</main>
+<footer><div class="band">Arth is a decision-support and financial-education prototype built for a FinTech course. It sells no products and earns no commission. Personalised investment advice in India requires a SEBI-registered investment adviser; use Arth to prepare for that conversation. Methodology: FPWM client-plan model (KYC, ratio analysis, needs-based cover, goals, Sharpe single-index cut-off). Prices: monthly closes Oct 2021 – Oct 2026 (Yahoo Finance), Rf = 91-day T-bill.</div></footer>
+
+<script>
+{
+/*ENGINE*/
+const D={"dates":["2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"index":"NIFTY 50","prices":{"NIFTY 50":[17671.65,16983.2,17354.05,17339.85,16793.9,17464.75,17102.55,16584.55,15780.25,17158.25,17759.3,17094.35,18012.2,18758.35,18105.3,17662.15,17303.95,17359.75,18065.0,18534.4,19189.05,19753.8,19253.8,19638.3,19079.6,20133.15,21731.4,21725.7,21982.8,22326.9,22604.85,22530.7,24010.6,24951.15,25235.9,25810.85,24205.35,24131.1,23644.8,23508.4,22124.7,23519.35,24334.2,24750.7,25517.05,24768.35,24426.85,24611.1,25722.1,26202.95,26129.6,25320.65,25178.65,22331.4,23997.55,23547.75,23865.75,24383.6,24080.4,22620.45,23053.1],"UNIONBANK":[38.71,36.07,36.41,39.76,33.68,32.46,31.96,31.75,30.33,33.83,37.5,39.54,47.73,72.3,71.19,69.51,59.55,58.93,67.16,62.96,63.98,81.46,78.62,97.3,92.99,98.72,109.01,128.01,133.91,140.5,141.14,146.59,125.11,126.64,114.19,115.34,110.08,114.26,113.09,108.5,105.32,118.55,118.17,137.91,144.31,127.2,121.24,134.54,144.41,148.87,149.35,175.58,196.47,159.49,161.18,163.07,167.49,171.24,188.63,171.0,186.0],"CANBK":[36.31,33.71,33.85,42.82,37.17,38.55,38.87,34.7,31.73,38.91,42.2,40.04,50.83,55.09,58.34,53.2,48.93,49.79,55.57,54.21,54.93,62.66,58.31,68.47,69.94,73.35,79.62,87.71,102.72,105.74,113.18,107.37,111.65,107.21,104.23,104.05,95.93,95.34,93.57,87.17,75.61,83.18,91.07,107.25,110.55,103.83,100.51,119.76,132.62,146.74,149.96,142.71,152.34,119.51,130.35,126.62,125.52,124.98,126.9,119.44,117.54],"HCLTECH":[929.11,924.97,1071.56,900.6,923.16,953.31,898.86,866.79,810.58,798.75,790.79,785.23,885.64,953.4,884.07,963.22,924.94,931.51,928.96,999.68,1037.08,983.29,1032.12,1087.29,1134.3,1192.0,1303.29,1411.8,1490.49,1382.73,1224.21,1202.07,1325.08,1502.65,1603.87,1643.07,1626.16,1701.67,1765.52,1604.9,1465.01,1481.24,1474.8,1539.82,1626.38,1391.91,1379.49,1313.4,1473.37,1552.42,1551.56,1632.4,1337.33,1291.6,1176.51,1161.5,1051.61,1335.02,1300.62,1219.15,1428.1],"TECHM":[1231.25,1297.02,1506.62,1244.47,1186.41,1261.68,1059.36,993.1,841.43,908.43,932.21,873.74,921.21,949.21,895.8,894.57,969.7,971.11,902.23,983.18,996.67,1008.91,1087.1,1105.95,1024.87,1116.19,1163.45,1219.22,1164.55,1141.01,1155.09,1123.04,1307.62,1447.35,1523.8,1468.58,1511.32,1608.7,1602.97,1573.14,1397.83,1332.44,1412.06,1478.67,1584.93,1400.27,1417.2,1339.61,1376.94,1466.74,1537.89,1685.02,1312.56,1337.88,1424.4,1434.45,1357.89,1637.76,1614.65,1511.5,1790.8],"VBL":[111.71,117.24,116.83,119.0,124.35,123.8,142.51,138.95,155.96,174.14,204.53,206.51,207.47,247.16,261.56,226.7,257.25,274.31,286.02,335.35,317.66,318.4,356.56,374.88,360.25,438.02,490.31,507.55,558.33,554.41,586.95,566.06,646.48,625.81,595.96,601.86,593.37,616.65,633.82,532.82,432.86,535.7,519.0,473.36,455.06,519.75,484.96,441.71,467.54,479.39,487.65,469.13,449.37,382.37,512.52,526.79,506.38,441.77,399.97,431.49,391.53],"ITC":[175.75,174.13,171.69,173.38,174.04,202.1,209.28,223.55,225.9,250.31,264.72,274.38,288.01,280.83,273.85,291.03,316.24,321.95,357.25,382.4,387.63,399.74,377.42,381.45,367.72,374.07,396.65,379.01,354.07,373.29,379.65,371.63,377.11,439.63,445.44,459.87,433.82,423.12,429.25,412.46,369.82,383.63,398.65,398.61,397.08,392.79,390.7,382.88,400.8,385.45,384.26,307.17,305.28,280.07,306.55,286.9,286.95,281.0,255.5,262.75,265.6],"TORNTPHARM":[1347.03,1432.57,1543.9,1258.05,1307.19,1327.18,1337.83,1346.5,1370.85,1465.43,1486.28,1495.19,1581.61,1591.1,1486.33,1458.67,1412.17,1486.94,1598.33,1775.84,1850.68,1945.79,1790.01,1874.14,1869.43,2065.96,2239.86,2458.99,2611.77,2547.6,2588.69,2641.1,2740.17,3113.65,3421.3,3334.33,3143.98,3263.3,3298.5,3234.25,2916.67,3193.54,3286.59,3140.86,3378.28,3709.05,3528.55,3571.56,3528.84,3687.93,3816.2,3926.02,4324.71,4211.83,4176.8,4410.8,4620.1,5122.8,5066.0,4800.0,4613.4],"ZYDUSLIFE":[487.36,450.96,468.31,394.01,349.33,337.79,341.28,366.73,346.03,338.56,369.21,377.7,423.05,400.16,409.97,421.29,454.73,479.86,507.54,490.36,569.19,622.97,616.67,605.98,565.14,628.2,679.09,749.64,928.08,992.57,939.56,985.48,1058.19,1231.97,1114.12,1055.5,989.02,954.15,959.83,958.4,865.89,875.57,877.4,918.64,977.86,968.93,980.17,981.02,973.58,941.65,913.53,884.51,920.87,870.42,891.1,1076.73,1111.6,1126.8,1161.3,1162.0,1245.5],"TVSMOTOR":[647.7,671.11,612.94,592.71,603.76,615.41,644.14,724.5,828.18,893.19,969.48,1015.36,1127.3,1031.0,1067.64,1019.79,1067.87,1064.81,1125.25,1287.81,1310.4,1360.86,1403.56,1504.29,1572.5,1843.05,2002.49,1978.32,2114.58,2135.5,2044.35,2162.69,2346.88,2511.77,2791.92,2818.27,2474.75,2415.95,2350.5,2439.22,2208.59,2411.42,2662.69,2771.11,2907.84,2792.04,3265.19,3426.72,3496.48,3519.2,3706.84,3664.59,3856.22,3363.8,3492.9,3355.7,3460.6,4313.1,4341.3,4106.0,4195.2],"M&M":[844.2,797.66,799.23,845.68,755.03,770.02,880.34,987.5,1043.64,1123.09,1262.21,1223.15,1300.69,1259.22,1204.82,1329.77,1224.5,1117.54,1183.32,1272.15,1401.96,1437.71,1535.36,1514.75,1421.53,1605.87,1685.45,1609.57,1883.29,1872.52,2101.55,2442.55,2793.79,2854.65,2754.12,3038.33,2678.67,2911.88,2952.13,2935.2,2537.85,2617.07,2875.26,2922.39,3125.01,3169.81,3166.25,3391.39,3450.96,3718.25,3670.65,3396.14,3362.09,2923.99,3065.31,3013.95,3036.91,3398.5,3282.0,2950.0,2840.3],"COALINDIA":[105.64,97.65,99.42,108.78,118.98,128.45,128.31,135.36,130.24,148.24,167.05,151.0,174.98,172.12,170.45,170.3,167.14,165.78,180.87,187.19,179.24,177.88,181.63,233.07,248.11,282.53,310.48,335.38,364.76,362.58,379.46,410.28,395.2,436.17,442.85,430.37,381.36,364.22,336.01,351.4,327.83,353.44,341.99,352.64,347.89,334.05,342.14,355.97,354.79,352.68,374.11,413.25,409.12,427.93,457.38,435.01,417.1,398.7,386.76,414.32,379.23],"GAIL":[80.0,69.76,71.6,79.97,80.28,89.21,91.21,84.37,77.49,84.02,78.54,75.35,79.03,82.02,83.14,82.36,88.85,94.46,96.39,94.15,94.37,106.99,103.31,111.75,107.35,118.49,145.62,155.05,168.83,167.72,193.71,189.26,203.39,223.23,220.19,222.6,185.27,184.78,176.92,164.08,150.02,175.98,181.79,182.48,183.48,170.83,167.35,170.47,176.72,170.27,166.47,161.76,169.04,137.31,162.76,164.03,172.96,180.91,176.99,170.55,167.91],"JINDALSTEL":[410.75,338.16,371.33,379.94,418.18,525.65,532.75,372.74,324.8,383.79,427.49,424.77,455.75,530.97,575.42,578.34,544.3,541.32,577.65,512.63,575.86,662.78,680.5,697.25,630.1,666.88,743.73,752.72,771.71,844.19,924.22,1022.14,1038.3,982.47,966.75,1035.74,917.04,903.04,927.2,788.57,852.93,908.87,892.28,945.33,938.16,961.37,944.11,1061.85,1064.89,1042.53,1051.92,1129.98,1241.98,1111.11,1220.91,1205.04,1058.21,1100.43,1192.9,1134.9,1061.2],"HINDZINC":[203.43,217.61,217.64,216.71,214.31,213.07,221.14,206.75,171.3,199.3,210.6,197.45,209.64,238.62,249.84,268.58,245.3,257.03,275.43,268.12,269.3,288.19,284.79,276.29,264.56,267.87,290.05,289.32,279.47,266.57,389.36,638.14,621.8,600.63,482.18,503.12,532.68,485.89,427.53,433.45,376.31,444.77,422.91,441.21,442.76,416.44,411.73,473.79,467.95,476.49,601.46,617.22,592.97,493.14,595.95,632.95,533.15,539.2,595.45,566.0,505.8],"BHARTIARTL":[661.51,702.92,660.01,703.93,662.62,728.69,713.29,675.84,661.12,654.37,704.44,775.51,806.63,822.87,781.52,746.81,719.61,726.16,774.92,823.98,851.95,862.76,834.1,902.27,890.59,988.27,1005.32,1140.21,1094.09,1196.6,1287.86,1337.0,1406.44,1452.7,1556.29,1674.31,1579.35,1593.6,1555.02,1592.77,1537.83,1697.66,1826.06,1817.93,1968.17,1890.51,1865.32,1855.05,2028.96,2075.48,2079.43,1944.23,1855.94,1760.25,1863.35,1806.27,1828.98,1972.0,1811.9,1757.0,1973.7],"IDEA":[9.55,11.05,15.35,10.65,10.3,9.65,9.5,9.6,8.4,8.75,9.05,8.8,8.55,8.25,7.9,7.05,6.8,5.8,6.95,7.2,7.45,8.3,9.05,11.65,11.85,13.05,16.0,14.35,13.65,13.25,13.2,15.25,17.89,16.27,15.64,10.36,8.12,8.36,7.94,9.05,7.55,6.8,7.12,6.92,7.43,6.91,6.49,8.13,8.73,9.96,10.76,11.17,10.59,8.53,10.22,13.99,14.46,13.01,14.33,12.95,11.83],"GRASIM":[1676.51,1619.38,1580.22,1682.74,1557.08,1620.89,1648.45,1391.59,1286.53,1532.24,1645.37,1641.65,1687.57,1724.86,1689.33,1558.67,1547.26,1600.33,1686.2,1684.28,1700.26,1812.79,1765.09,1914.35,1859.46,1976.49,2103.97,2152.12,2168.34,2263.23,2386.28,2291.88,2642.35,2747.53,2680.72,2776.77,2677.74,2588.74,2426.29,2491.99,2291.15,2593.61,2719.11,2528.69,2825.39,2727.95,2766.98,2748.34,2882.72,2730.89,2820.21,2810.25,2791.1,2549.76,2785.82,3112.7,3090.37,3091.17,3371.0,3061.9,2981.4],"ULTRACEMCO":[7316.7,7122.86,7273.58,6914.6,6293.22,6326.18,6352.96,5828.21,5372.79,6271.08,6435.3,6027.91,6471.05,6819.95,6706.29,6828.19,6997.56,7345.3,7281.75,7584.2,7993.47,8052.66,8032.62,7991.38,8153.44,8716.28,10167.82,9842.84,9576.66,9437.99,9653.58,9599.03,11295.5,11576.04,11006.06,11493.07,10776.0,10908.92,11127.25,11186.75,9863.33,11208.27,11336.28,10916.57,11776.45,12003.98,12387.16,11977.52,11708.02,11367.96,11548.28,12440.08,12423.42,10530.06,11354.24,11252.32,11027.9,11903.0,11450.0,10956.0,11045.0],"ADANIPOWER":[20.1,19.87,19.94,21.25,24.75,37.02,56.07,64.65,52.57,62.79,82.79,74.7,66.98,66.55,59.91,44.76,29.26,38.32,44.97,49.93,49.97,54.66,64.26,75.49,72.61,86.3,105.03,112.54,109.99,106.76,122.49,151.16,143.72,146.89,126.41,131.23,118.54,110.96,105.89,102.64,95.79,101.86,106.41,108.76,117.15,117.62,120.13,144.65,157.85,147.49,142.99,135.38,140.11,150.43,221.85,243.37,223.77,211.31,198.0,204.0,189.0],"NTPC":[111.37,106.84,104.44,119.26,115.35,116.65,134.97,134.8,123.48,132.16,144.43,140.6,152.44,151.65,146.58,150.72,154.07,158.23,155.43,157.1,170.93,197.31,201.86,225.0,216.06,241.74,287.86,293.74,313.51,313.7,339.3,335.37,353.45,388.62,391.88,417.3,386.66,344.51,315.8,309.34,297.36,341.42,338.5,318.79,319.74,319.12,312.73,328.33,324.96,317.5,320.52,346.25,374.24,363.22,391.14,379.14,349.5,340.28,320.83,319.69,313.25]},"meta":{"UNIONBANK":{"name":"Union Bank of India","sector":"Banking","price":211.93},"CANBK":{"name":"Canara Bank","sector":"Banking","price":132.72},"HCLTECH":{"name":"HCL Technologies Ltd.","sector":"IT Services","price":1369.4},"TECHM":{"name":"Tech Mahindra Ltd.","sector":"IT Services","price":1793.6},"VBL":{"name":"Varun Beverages Ltd.","sector":"FMCG","price":434.1},"ITC":{"name":"ITC Ltd.","sector":"FMCG","price":309.5},"TORNTPHARM":{"name":"Torrent Pharmaceuticals Ltd.","sector":"Pharma","price":4865.5},"ZYDUSLIFE":{"name":"Zydus Lifesciences Ltd.","sector":"Pharma","price":1225.9},"TVSMOTOR":{"name":"TVS Motor Company Ltd.","sector":"Automobile","price":4610.9},"M&M":{"name":"Mahindra & Mahindra Ltd.","sector":"Automobile","price":3476.7},"COALINDIA":{"name":"Coal India Ltd.","sector":"Energy","price":383.85},"GAIL":{"name":"GAIL (India) Ltd.","sector":"Energy","price":186.43},"JINDALSTEL":{"name":"Jindal Steel Ltd.","sector":"Metals","price":1113.9},"HINDZINC":{"name":"Hindustan Zinc Ltd.","sector":"Metals","price":518.85},"BHARTIARTL":{"name":"Bharti Airtel Ltd.","sector":"Telecom","price":2125.8},"IDEA":{"name":"Vodafone Idea Ltd.","sector":"Telecom","price":11.76},"GRASIM":{"name":"Grasim Industries Ltd.","sector":"Cement","price":3152.7},"ULTRACEMCO":{"name":"UltraTech Cement Ltd.","sector":"Cement","price":12754},"ADANIPOWER":{"name":"Adani Power Ltd.","sector":"Power","price":206.79},"NTPC":{"name":"NTPC Ltd.","sector":"Power","price":315.85}},"rf":0.0573};
+const SYMS=Object.keys(D.prices).filter(s=>s!=='NIFTY 50');
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const N=x=>+x||0;
+function sample(){return{
+ name:'Shrikant Panda',age:32,city:'Metro',spouse:'Yes',children:1,daughterAge:4,parents:2,parentAge:62,retAge:58,lifeExp:85,familyNeed:70000,retExp:60000,
+ income:[{label:'Client – salary (take-home)',fixed:150000,low:0,high:0},{label:'Spouse – part-time tutoring',fixed:0,low:10000,high:20000},{label:'Rental income (net)',fixed:0,low:0,high:0},{label:'Interest on savings and FDs',fixed:0,low:2000,high:3000},{label:'Dividends on mutual funds',fixed:0,low:0,high:0}],
+ commit:[{label:'House rent',fixed:28000,low:0,high:0,cut:0,type:'Living'},{label:'Food and groceries',fixed:0,low:18000,high:22000,cut:2000,type:'Living'},{label:'Utilities',fixed:0,low:5000,high:7000,cut:500,type:'Living'},{label:'School fees',fixed:8000,low:0,high:0,cut:0,type:'Living'},{label:"Parents' medicines and check-ups",fixed:0,low:4000,high:6000,cut:0,type:'Living'},{label:'Transport and fuel',fixed:0,low:4000,high:6000,cut:1000,type:'Living'},{label:'Entertainment, dining out and OTT',fixed:0,low:5000,high:8000,cut:3000,type:'Living'},{label:'SIP – equity mutual funds',fixed:10000,low:0,high:0,cut:0,type:'Savings'},{label:'PPF contribution',fixed:5000,low:0,high:0,cut:0,type:'Savings'}],
+ assets:[{label:'Savings account',value:1150000,cat:'Liquid',ret:'N',nom:'Y'},{label:'Fixed deposits',value:200000,cat:'Liquid',ret:'N',nom:'N'},{label:'EPF balance',value:600000,cat:'Investment',ret:'Y',nom:'Y'},{label:'PPF balance',value:300000,cat:'Investment',ret:'Y',nom:'N'},{label:'Equity mutual funds',value:400000,cat:'Investment',ret:'N',nom:'N'},{label:'LIC endowment – surrender value',value:80000,cat:'Investment',ret:'N',nom:'Y'},{label:'Gold jewellery (family use)',value:300000,cat:'Personal',ret:'N',nom:'N'},{label:'Car – resale value',value:600000,cat:'Personal',ret:'N',nom:'N'}],
+ liab:[{label:'Car loan',out:350000,rate:.09,months:36,emi:12000,st:'N'},{label:'Credit card balance carried forward',out:20000,rate:.42,months:0,emi:0,st:'Y'}],
+ pol:[{label:'Group term life (employer)',insured:'Client',type:'Life-Term',cover:3000000,prem:0,perm:'N'},{label:'LIC endowment policy',insured:'Client',type:'Life-Endowment',cover:500000,prem:25000,perm:'Y'},{label:'Family floater health',insured:'Client, spouse, daughter',type:'Health-Family',cover:500000,prem:22000,perm:'Y'},{label:'Group health (employer) – parents',insured:'Parents',type:'Health-Parents',cover:300000,prem:0,perm:'N'}],
+ goals:[{label:"Parents' medical reserve",cost:200000,years:1,infl:0,edu:'N'},{label:'House down payment',cost:2000000,years:5,infl:.06,edu:'N'},{label:"Daughter's higher education",cost:2500000,years:14,infl:.08,edu:'Y'}],
+ A:{debtRet:.06,eqRet:.12,lifeRate:.06,infl:.06,postRet:.07,retGrowth:.08,shortYrs:2,highCost:.12,hFamMetro:1000000,hFamNon:500000,hParent:500000,termRound:2500000},
+ risk:{q3:2,q4:2,q5:2},
+ mf:[{fund:'Large-cap fund A',cat:'Large cap',plan:'Regular',value:150000,ter:.016,dter:.009},{fund:'Flexi-cap fund B',cat:'Flexi cap',plan:'Regular',value:150000,ter:.017,dter:.008},{fund:'Large-cap fund C',cat:'Large cap',plan:'Regular',value:100000,ter:.015,dter:.007}],
+ endow:{prem:25000,term:20,paid:4,sv:80000,mat:900000,alt:.071}
+}}
+function blank(){const s=sample();return{...s,name:'',age:30,spouse:'No',children:0,daughterAge:'',parents:0,parentAge:'',familyNeed:0,retExp:0,
+ income:[{label:'Salary (take-home)',fixed:0,low:0,high:0}],commit:[{label:'Rent',fixed:0,low:0,high:0,cut:0,type:'Living'},{label:'Food and groceries',fixed:0,low:0,high:0,cut:0,type:'Living'}],assets:[{label:'Savings account',value:0,cat:'Liquid',ret:'N',nom:'N'}],liab:[],pol:[],goals:[],mf:[],endow:{prem:0,term:0,paid:0,sv:0,mat:0,alt:.071}}}
+const RQ=[{k:'q3',q:'How long can the money stay invested?',o:['Less than 3 years','3–5 years','5–10 years','More than 10 years']},{k:'q4',q:'Portfolio falls 20% in a crash. What do you do?',o:['Sell everything','Sell some','Hold and wait','Buy more']},{k:'q5',q:'How stable is household income?',o:['Unstable','Somewhat stable','Stable salary','Very stable, multiple incomes']}];
+const fv=(r,n)=>Math.pow(1+r,n);
+const sipFor=(target,r,yrs)=>target<=0||yrs<=0?0:target*(r/12)/(Math.pow(1+r/12,yrs*12)-1);
+function irr(cfs){let lo=-.99,hi=1;const npv=r=>cfs.reduce((s,c,t)=>s+c/Math.pow(1+r,t),0);if(npv(lo)*npv(hi)>0)return NaN;for(let i=0;i<200;i++){const m=(lo+hi)/2;(npv(lo)*npv(m)<=0)?hi=m:lo=m}return (lo+hi)/2}
+function calc(P,W={}){
+ const A=P.A,C={};
+ const eqRet=W.eqRet??A.eqRet,retAge=W.retAge??P.retAge,extra=W.extra??0,infl=W.infl??A.infl;
+ C.dependants=(P.spouse==='Yes'?1:0)+N(P.children)+N(P.parents);
+ C.emiTotal=sum(P.liab.map(l=>l.emi));
+ C.premAnnual=sum(P.pol.map(p=>p.prem));
+ const comm=[...P.commit,{label:'Loan EMIs (from loans)',fixed:C.emiTotal,low:0,high:0,cut:0,type:'EMI',auto:1},{label:'Insurance premiums (from policies ÷ 12)',fixed:C.premAnnual/12,low:0,high:0,cut:0,type:'Insurance',auto:1}];
+ C.comm=comm;
+ C.incFixed=sum(P.income.map(i=>i.fixed));C.incLow=sum(P.income.map(i=>i.low));C.netInc=C.incFixed+C.incLow;C.annualInc=C.netInc*12;
+ C.cFixed=sum(comm.map(c=>c.fixed));C.cHigh=sum(comm.map(c=>c.high));C.totalC=C.cFixed+C.cHigh;C.cut=sum(comm.map(c=>c.cut));
+ C.discip=sum(comm.filter(c=>c.type==='Savings').map(c=>N(c.fixed)+N(c.high)));
+ C.surplus=C.netInc-C.totalC;
+ const ac=c=>sum(P.assets.filter(a=>a.cat===c).map(a=>a.value));
+ C.liquid=ac('Liquid');C.invest=ac('Investment');C.personal=ac('Personal');C.assets=C.liquid+C.invest+C.personal;
+ C.stLiab=sum(P.liab.filter(l=>l.st==='Y').map(l=>l.out));C.ltLiab=sum(P.liab.filter(l=>l.st!=='Y').map(l=>l.out));C.liab=C.stLiab+C.ltLiab;
+ C.netWorth=C.assets-C.liab;
+ C.totalSav=C.discip+C.surplus;
+ C.permLife=sum(P.pol.filter(p=>/^Life/.test(p.type)&&p.perm==='Y').map(p=>p.cover));
+ C.allLife=sum(P.pol.filter(p=>/^Life/.test(p.type)).map(p=>p.cover));
+ C.corpus=A.lifeRate>0?N(P.familyNeed)*12/A.lifeRate:0;
+ C.eduFund=sum(P.goals.filter(g=>g.edu==='Y').map(g=>g.cost));
+ C.permFam=sum(P.pol.filter(p=>p.type==='Health-Family'&&p.perm==='Y').map(p=>p.cover));
+ C.permPar=sum(P.pol.filter(p=>p.type==='Health-Parents'&&p.perm==='Y').map(p=>p.cover));
+ C.allFam=sum(P.pol.filter(p=>p.type==='Health-Family').map(p=>p.cover));C.allPar=sum(P.pol.filter(p=>p.type==='Health-Parents').map(p=>p.cover));
+ C.benchFam=P.city==='Metro'?A.hFamMetro:A.hFamNon;C.benchPar=A.hParent*N(P.parents);
+ C.efMonths=C.dependants>0?6:3;C.efReq=C.efMonths*C.totalC;C.efShort=Math.max(0,C.efReq-C.liquid);
+ C.lifeReq=Math.max(0,C.corpus+C.eduFund+C.liab-C.liquid-C.invest);
+ C.lifeGap=Math.max(0,C.lifeReq-C.permLife);C.term=C.lifeGap>0?Math.ceil(C.lifeGap/A.termRound)*A.termRound:0;
+ C.famGap=Math.max(0,C.benchFam-C.permFam);C.parGap=Math.max(0,C.benchPar-C.permPar);
+ C.endowPrem=sum(P.pol.filter(p=>/Endowment|ULIP|Money/.test(p.type)).map(p=>p.prem));
+ const salary=N(P.income[0]?.fixed);
+ const r=[];const st=(v,ok,m)=>({v,ok,m});
+ const r1=C.netInc?C.totalC/C.netInc:0;
+ r.push({n:'Commitment ratio',f:'Total commitments ÷ net monthly income',v:r1,fmt:'%',b:'≤60% healthy · 60–70% monitor · 70–90% rebalance',s:r1<=.6?'Healthy':r1<=.7?'Monitor':r1<=.9?'Rebalance':'At risk'});
+ r[0].i=r[0].s==='Healthy'?'Commitments are comfortably covered by income':'Too much income is locked in commitments – cut discretionary spends';
+ const add=(n,f,v,fmt,b,good,okS,badS,iok,ibad)=>r.push({n,f,v,fmt,b,s:good?okS:badS,i:good?iok:ibad});
+ const r2=C.netInc?C.totalSav/C.netInc:0;add('Savings ratio','Total monthly savings ÷ net monthly income',r2,'%','≥ 20%',r2>=.2,'OK','Weak','Saves enough each month for goals','Savings too low – raise SIPs or cut spending');
+ const r3=C.netInc?C.emiTotal/C.netInc:0;add('EMI ratio','Loan EMIs ÷ net monthly income',r3,'%','≤ 35%',r3<=.35,'OK','High','Loan burden is manageable','No room for more loans');
+ const r4=C.totalC?C.liquid/C.totalC:0;add('Emergency fund cover','Liquid assets ÷ monthly commitments',r4,'m','≥ '+C.efMonths+' months',r4>=C.efMonths,'OK','Weak','Enough cash for emergencies','Build the emergency fund first');
+ const r5=C.stLiab?C.liquid/C.stLiab:Infinity;add('Current ratio','Liquid assets ÷ short-term liabilities',r5,'x','≥ 1.0x',r5>=1,'OK','Weak','Can repay all short-term dues from cash','Cash not enough for short-term dues');
+ const r6=C.assets?C.liab/C.assets:0;add('Debt-to-asset','Total liabilities ÷ total assets',r6,'%','≤ 50%',r6<=.5,'OK','High','Low leverage','Over-borrowed relative to assets');
+ const r7=C.assets?C.netWorth/C.assets:0;add('Solvency ratio','Net worth ÷ total assets',r7,'%','≥ 50%',r7>=.5,'OK','Weak','Assets comfortably exceed debts','Debts are large relative to assets');
+ const r8=C.netWorth>0?C.invest/C.netWorth:0;add('Investment assets to net worth','Investment assets ÷ net worth',r8,'%','≥ 50%',r8>=.5,'OK','Weak','Wealth is working (invested), not idle','Too much wealth in personal-use or idle assets');
+ const r9=C.annualInc?C.premAnnual/C.annualInc:0;r.push({n:'Insurance premium ratio',f:'Annual premiums ÷ annual net income',v:r9,fmt:'%',b:'≤ 5–7%',s:r9<=.05?'OK':r9<=.07?'Monitor':'High'});r[8].i=r[8].s==='High'?'Premiums too high – check for costly endowment plans':'Premium outgo is reasonable';
+ const r10=C.lifeReq?C.permLife/C.lifeReq:1;r.push({n:'Life cover (needs-based)',f:'Permanent life cover ÷ cover required',v:r10,fmt:'%',b:'≥ 100%',s:r10>=1?'Adequate':'Gap'});r[9].i=C.lifeReq===0?'No dependants or needs – term cover not required':r10>=1?'Family is protected':'Under-insured – buy term cover for the gap';
+ const r11=salary?(C.netWorth+C.permLife)/(salary*12):0;add('Life cover adequacy','(Net worth + permanent cover) ÷ annual salary',r11,'x','> 10x',r11>10,'OK','Weak','Assets + cover replace 10+ years of salary','Assets + cover replace under 10 years of salary');
+ C.ratios=r;
+ // goals
+ C.goals=P.goals.map(g=>{const f=N(g.cost)*fv(N(g.infl),N(g.years));const short=N(g.years)<=A.shortYrs;const rr=short?A.debtRet:eqRet;return{...g,fv:f,short,r:rr,lump:short?f/fv(rr,N(g.years)):0,sip:short?0:sipFor(f,rr,N(g.years))}});
+ C.shortLump=sum(C.goals.map(g=>g.lump));C.goalSip=sum(C.goals.map(g=>g.sip));
+ C.ytr=Math.max(0,retAge-N(P.age));C.yir=Math.max(0,N(P.lifeExp)-retAge);
+ C.retExpAnnual=N(P.retExp)*12*fv(infl,C.ytr);
+ C.retCorpus=Math.abs(A.postRet-infl)<1e-9?C.retExpAnnual*C.yir/(1+A.postRet):C.retExpAnnual*(1-Math.pow((1+infl)/(1+A.postRet),C.yir))/(A.postRet-infl);
+ C.retAssets=sum(P.assets.filter(a=>a.ret==='Y').map(a=>a.value));C.retAssetsFV=C.retAssets*fv(A.retGrowth,C.ytr);
+ C.retGap=Math.max(0,C.retCorpus-C.retAssetsFV);C.retSip=C.retGap>0?sipFor(C.retGap,eqRet,C.ytr):0;
+ C.sipNeed=C.goalSip+C.retSip;C.capacity=C.totalSav+extra;C.spare=C.capacity-C.sipNeed;C.goalsOK=C.spare>=0;
+ // investable
+ C.highDebt=sum(P.liab.filter(l=>N(l.rate)>=A.highCost).map(l=>l.out));
+ C.investable=Math.max(0,C.liquid-C.highDebt-C.efReq-C.shortLump);
+ // risk
+ const a=N(P.age),dp=C.dependants;C.rs=[a<35?4:a<45?3:a<55?2:1,dp===0?4:dp<=2?3:dp<=4?2:1,N(P.risk.q3)+1,N(P.risk.q4)+1,N(P.risk.q5)+1];
+ C.riskScore=sum(C.rs);C.profile=C.riskScore<=10?'Conservative':C.riskScore<=15?'Moderate':'Aggressive';C.maxBeta=C.profile==='Conservative'?.9:C.profile==='Moderate'?1.1:9;
+ // pyramid
+ const S=i=>r[i].s;
+ C.pyr=[{l:'Commitments',ok:S(0)!=='Rebalance'&&S(0)!=='At risk'&&S(2)==='OK',w:['Keep commitments in check','Cut discretionary spends']},{l:'Cash net',ok:S(3)==='OK',w:['Emergency fund in place','Build the emergency fund']},{l:'Health net',ok:C.permFam>=C.benchFam&&C.permPar>=C.benchPar,w:['Health cover adequate','Buy or top up health cover (employer cover is not permanent)']},{l:'Life net',ok:S(9)==='Adequate',w:['Life cover adequate','Buy term insurance for the gap']},{l:'Provisions (goals)',ok:C.goalsOK,w:['Goals are fundable from monthly savings','Goals need more savings or later dates']},{l:'Growth',ok:S(7)==='OK',w:['Growth assets in place','Shift idle money to growth assets']}];
+ const pts={Healthy:1,OK:1,Adequate:1,Monitor:.5,Rebalance:.25,'At risk':0,Weak:0,High:0,Gap:0};
+ C.score=Math.round(100*(.6*sum(r.map(x=>pts[x.s]))/r.length+.4*C.pyr.filter(p=>p.ok).length/C.pyr.length));
+ return C}
+// Sharpe single-index cut-off model
+const ST=(()=>{const L=D.dates.length,ret=s=>{const p=D.prices[s];const o=[];for(let i=1;i<L;i++)o.push(Math.log(p[i]/p[i-1]));return o};
+ const mean=a=>sum(a)/a.length,vr=a=>{const m=mean(a);return sum(a.map(x=>(x-m)**2))/(a.length-1)},cov=(a,b)=>{const ma=mean(a),mb=mean(b);return sum(a.map((x,i)=>(x-ma)*(b[i]-mb)))/(a.length-1)};
+ const rm=ret('NIFTY 50'),vm=vr(rm),s2m=vm*12;const st={};
+ for(const s of SYMS){const ri=ret(s),b=cov(ri,rm)/vm,tot=vr(ri)*12;st[s]={s,ER:mean(ri)*12,b,se:tot-b*b*s2m,sd:Math.sqrt(tot),name:D.meta[s].name,sector:D.meta[s].sector,price:D.meta[s].price}}
+ return{st,s2m,mER:mean(rm)*12,mSD:Math.sqrt(s2m)}})();
+function sharpe(rf,amount,uni){const s2m=ST.s2m;const L=uni.map(s=>({...ST.st[s]})).map(x=>({...x,erb:(x.ER-rf)/x.b})).sort((a,b)=>b.erb-a.erb);
+ let A=0,B=0;L.forEach(x=>{A+=(x.ER-rf)*x.b/x.se;B+=x.b*x.b/x.se;x.Ci=s2m*A/(1+s2m*B)});
+ let k=-1,cs=-Infinity;L.forEach((x,i)=>{if(x.Ci>cs){cs=x.Ci;k=i}});
+ L.forEach((x,i)=>{x.inc=i<=k&&x.erb>cs;x.Z=x.inc?x.b/x.se*(x.erb-cs):0});
+ const Zs=sum(L.map(x=>x.Z));L.forEach(x=>{x.w=Zs?x.Z/Zs:0;x.amt=x.w*amount;x.sh=Math.floor(x.amt/x.price)});
+ const port=w=>{const Rp=sum(L.map((x,i)=>w[i]*x.ER)),bp=sum(L.map((x,i)=>w[i]*x.b)),sys=bp*bp*s2m,un=sum(L.map((x,i)=>w[i]*w[i]*x.se)),sd=Math.sqrt(sys+un);return{Rp,bp,sys,un,sd,sh:(Rp-rf)/sd,tr:(Rp-rf)/bp}};
+ const opt=port(L.map(x=>x.w)),eq=port(L.map(()=>1/L.length));const mk={Rp:ST.mER,bp:1,sd:ST.mSD,sh:(ST.mER-rf)/ST.mSD,tr:ST.mER-rf,sys:s2m,un:0};
+ return{L,cs,n:L.filter(x=>x.inc).length,opt,eq,mk,invested:sum(L.map(x=>x.sh*x.price))}}
+/*END*/
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=x=>'₹'+Math.round(x).toLocaleString('en-IN');
+const L=x=>{const a=Math.abs(x),s=x<0?'−':'';return a>=1e7?s+'₹'+(a/1e7).toFixed(2)+'\u00a0Cr':a>=1e5?s+'₹'+(a/1e5).toFixed(2)+'\u00a0L':s+'₹'+Math.round(a).toLocaleString('en-IN')};
+const pc=(x,d=1)=>isFinite(x)?(x*100).toFixed(d)+'%':'–';
+const pill=s=>`<span class="pill ${/Healthy|OK|Adequate|Strong|Have|Suitable|Yes/.test(s)?'p-ok':/Monitor|Consider|Rebalance/.test(s)?'p-mid':'p-bad'}">${esc(s)}</span>`;
+const fmtR=(v,f)=>!isFinite(v)?'No dues':f==='%'?pc(v):f==='m'?v.toFixed(1)+' months':v.toFixed(2)+'x';
+const bar=(label,v,max,txt,bad)=>`<div class="brow"><span>${esc(label)}</span><div class="bar${bad?' bd':''}"><i style="width:${Math.max(0,Math.min(100,max?100*v/max:0)).toFixed(1)}%"></i></div><b class="n">${txt}</b></div>`;
+
+let P;try{P=JSON.parse(localStorage.getItem('arthP'))}catch(e){}
+if(!P||!P.A)P=sample();
+let W={};let C=calc(P,W);
+const save=()=>{try{localStorage.setItem('arthP',JSON.stringify(P))}catch(e){}};
+let AI=null,DL=null;
+
+const VIEWS=[['overview','Overview'],['profile','Profile'],['health','Health check'],['protect','Protect'],['goals','Goals'],['invest','Invest'],['doctor','Portfolio doctor'],['discover','Discover'],['stress','Stress test'],['plan','Action plan'],['ask','Ask Arth']];
+$('#nav').innerHTML=VIEWS.map(([k,t])=>`<a href="#${k}" data-v="${k}">${t}</a>`).join('');
+
+// ---------- profile form ----------
+const T={
+ income:{t:'Monthly income (₹)',c:[['label','Source','t'],['fixed','Fixed','n'],['low','Variable – low','n'],['high','Variable – high','n']],nw:{label:'',fixed:0,low:0,high:0},note:'The first row is the main earner\'s salary. Arth uses fixed + low variable income, to stay conservative.'},
+ commit:{t:'Monthly commitments (₹)',c:[['label','Commitment','t'],['fixed','Fixed','n'],['low','Variable – low','n'],['high','Variable – high','n'],['cut','Can cut','n'],['type','Type','s',['Living','Savings','EMI','Insurance']]],nw:{label:'',fixed:0,low:0,high:0,cut:0,type:'Living'},note:'Stress-tested: Arth uses fixed + high variable spending. Loan EMIs and insurance premiums are added automatically from the tables below.'},
+ assets:{t:'Assets (current value, ₹)',c:[['label','Asset','t'],['value','Value','n'],['cat','Category','s',['Liquid','Investment','Personal']],['ret','Retirement asset?','s',['Y','N']],['nom','Nominee recorded?','s',['Y','N']]],nw:{label:'',value:0,cat:'Liquid',ret:'N',nom:'N'}},
+ liab:{t:'Loans and dues',c:[['label','Loan','t'],['out','Outstanding ₹','n'],['rate','Interest %','p'],['months','Months left','n'],['emi','Monthly EMI ₹','n'],['st','Due within 12 months?','s',['Y','N']]],nw:{label:'',out:0,rate:0,months:0,emi:0,st:'N'}},
+ pol:{t:'Insurance policies',c:[['label','Policy','t'],['insured','Insured','t'],['type','Type','s',['Life-Term','Life-Endowment','Life-ULIP','Life-Money back','Health-Family','Health-Parents','Accident']],['cover','Cover ₹','n'],['prem','Annual premium ₹','n'],['perm','Permanent? (N = employer)','s',['Y','N']]],nw:{label:'',insured:'',type:'Life-Term',cover:0,prem:0,perm:'Y'},note:'Employer covers end when you change jobs, so Arth counts only permanent covers towards protection.'},
+ goals:{t:'Financial goals',c:[['label','Goal','t'],['cost','Cost today ₹','n'],['years','Years to goal','n'],['infl','Inflation %','p'],['edu','Child education?','s',['Y','N']]],nw:{label:'',cost:0,years:5,infl:.06,edu:'N'}},
+ mf:{t:'Mutual fund holdings (for the portfolio doctor)',c:[['fund','Fund','t'],['cat','Category','s',['Large cap','Flexi cap','Mid cap','Small cap','Index','ELSS','Hybrid','Debt','Sectoral']],['plan','Plan','s',['Regular','Direct']],['value','Value ₹','n'],['ter','Expense ratio %','p'],['dter','Direct plan ratio %','p']],nw:{fund:'',cat:'Large cap',plan:'Regular',value:0,ter:.015,dter:.007},note:'Expense ratios are on each fund\'s factsheet. The sample funds are illustrative.'}
+};
+const PF=[['name','Name','t'],['age','Age','n'],['city','City type','s',['Metro','Non-metro']],['spouse','Spouse','s',['Yes','No']],['children','Children','n'],['daughterAge','Youngest daughter\'s age (blank if none)','n'],['parents','Dependent parents','n'],['parentAge','Parents\' age (older one)','n'],['retAge','Planned retirement age','n'],['lifeExp','Life expectancy','n'],['familyNeed','Family\'s monthly need if the earner dies (₹)','n'],['retExp','Monthly expenses in retirement, today\'s ₹','n']];
+const AF=[['debtRet','Return on debt fund / RD','p'],['eqRet','Return on equity SIPs','p'],['lifeRate','Conservative return (life-cover corpus)','p'],['infl','General inflation','p'],['postRet','Return on corpus after retirement','p'],['retGrowth','Growth of EPF/PPF','p'],['shortYrs','Short-term goal horizon (years)','n'],['highCost','High-cost debt threshold','p'],['hFamMetro','Health benchmark – family, metro ₹','n'],['hFamNon','Health benchmark – family, non-metro ₹','n'],['hParent','Health benchmark – per parent ₹','n'],['termRound','Round term cover to ₹','n']];
+const inp=(v,ty,o,attrs)=>ty==='s'?`<select ${attrs}>${o.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input ${attrs} type="${ty==='t'?'text':'number'}" ${ty==='p'?'step="0.1"':'step="any"'} value="${ty==='p'?+(N(v)*100).toFixed(3):esc(v)}">`;
+function renderProfile(){
+ let h=`<div class="fields">${PF.map(([k,l,ty,o])=>`<label class="f">${esc(l)}${inp(P[k],ty,o,`data-p="${k}" data-ty="${ty}"`)}</label>`).join('')}</div>`;
+ h+=`<details class="sec" open><summary>Risk profile</summary><div class="fields">${RQ.map(q=>`<label class="f">${esc(q.q)}<select data-r="${q.k}">${q.o.map((o,i)=>`<option value="${i}"${N(P.risk[q.k])===i?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`).join('')}</div><p class="small">Score <b id="rsc">${C.riskScore}</b>/20 · profile <b id="rpf">${C.profile}</b> (age and dependants are scored automatically)</p></details>`;
+ for(const k of Object.keys(T)){const t=T[k];
+  h+=`<details class="sec"${k==='income'||k==='commit'?' open':''}><summary>${t.t}</summary>${t.note?`<p class="small mute">${t.note}</p>`:''}<div class="scroll"><table class="stack"><thead><tr>${t.c.map(c=>`<th${'np'.includes(c[2])?' class="n"':''}>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  P[k].forEach((row,i)=>{h+=`<tr>${t.c.map(([c,,ty,o])=>`<td>${inp(row[c],ty,o,`data-k="${k}" data-i="${i}" data-c="${c}" data-ty="${ty}" aria-label="${esc(c)}"`)}</td>`).join('')}<td><button type="button" data-del="${k}" data-i="${i}" aria-label="Remove row" style="min-height:36px">✕</button></td></tr>`});
+  if(k==='commit')h+=C.comm.filter(c=>c.auto).map(c=>`<tr class="mute"><td>${esc(c.label)}</td><td class="n">${inr(c.fixed)}</td><td></td><td></td><td></td><td>${c.type}</td><td></td></tr>`).join('');
+  h+=`</tbody></table></div><button type="button" data-add="${k}" style="margin-top:8px">Add row</button></details>`}
+ h+=`<details class="sec"><summary>Assumptions</summary><div class="fields">${AF.map(([k,l,ty])=>`<label class="f">${esc(l)}${ty==='p'?' (%)':''}${inp(P.A[k],ty,null,`data-a="${k}" data-ty="${ty}"`)}</label>`).join('')}</div></details>`;
+ $('#profForm').innerHTML=h}
+const rd=(el)=>{const ty=el.dataset.ty;return ty==='n'?(el.value===''?'':+el.value):ty==='p'?(+el.value)/100:ty==='s'||ty==='t'?el.value:el.value};
+$('#profForm').addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.p)P[el.dataset.p]=rd(el);else if(el.dataset.k)P[el.dataset.k][+el.dataset.i][el.dataset.c]=rd(el);else if(el.dataset.a)P.A[el.dataset.a]=rd(el);else if(el.dataset.r)P.risk[el.dataset.r]=+el.value;else return;
+ upd();const r=$('#rsc');if(r){r.textContent=C.riskScore;$('#rpf').textContent=C.profile}});
+$('#profForm').addEventListener('click',e=>{const a=e.target.closest('button');if(!a)return;
+ if(a.dataset.add){P[a.dataset.add].push({...T[a.dataset.add].nw});upd();renderProfile()}
+ if(a.dataset.del){P[a.dataset.del].splice(+a.dataset.i,1);upd();renderProfile()}});
+function upd(){C=calc(P,{});save();$('#who').textContent=(P.name||'Your family')+' · Arth score '+C.score+'/100'}
+
+// ---------- overview ----------
+function pyramidSVG(){const n=C.pyr.length,h=46,W0=420;let s=`<svg viewBox="0 0 ${W0} ${n*h+4}" width="100%" role="img" aria-label="Financial planning pyramid"><title>Financial planning pyramid</title>`;
+ C.pyr.forEach((p,i)=>{const lvl=i,y=(n-1-lvl)*h+2;const wB=W0-lvl*(W0-140)/n,wT=W0-(lvl+1)*(W0-140)/n;const xB=(W0-wB)/2,xT=(W0-wT)/2;
+  s+=`<path d="M${xB} ${y+h-2} L${xB+wB} ${y+h-2} L${xT+wT} ${y} L${xT} ${y} Z" style="fill:${p.ok?'var(--accs)':'var(--bads)'};stroke:${p.ok?'var(--acc)':'var(--bad)'};stroke-width:1"/><text x="${W0/2}" y="${y+h/2+1}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="600" style="fill:${p.ok?'var(--acc)':'var(--bad)'}">${esc(p.l)}${p.ok?'':' · weak'}</text>`});
+ return s+'</svg>'}
+function finding(){const g=[];if(C.lifeGap>0)g.push(`under-insured by ${L(C.lifeGap)}`);if(C.famGap+C.parGap>0)g.push(`health cover short by ${L(C.famGap+C.parGap)}`);if(!C.goalsOK)g.push(`goals short ${L(-C.spare)} a month`);if(C.highDebt>0)g.push(`carrying ${L(C.highDebt)} of costly debt`);
+ const nm=P.name?P.name.split(' ')[0]:'This family';return g.length?`${nm} is ${g.slice(0,-1).join(', ')}${g.length>1?' and ':''}${g.at(-1)}.`:`${nm}'s foundations are solid; the next step is growth.`}
+function renderOverview(){const strong=C.pyr.filter(p=>p.ok).length;const lab=C.score>=75?'Strong':C.score>=50?'Fair':'Needs work';
+ $('#v-overview').innerHTML=`<p class="mute small">${P.name===sample().name?'Sample family from the FPWM case (fictional). Edit it in Profile or start blank.':''}</p>
+ <h2 style="font-size:clamp(26px,3.6vw,40px)">${esc(finding())}</h2>
+ <div class="g2" style="align-items:center;margin-top:10px">
+  <div><div class="score">${C.score}<small>/100</small></div><p><b>${lab}.</b> ${strong} of 6 layers of the financial-planning pyramid are in place. The Arth score blends the 11 personal-finance ratios (60%) with the pyramid check (40%).</p>
+  <div class="kpis"><div><b>${L(C.netWorth)}</b><span>Net worth</span></div><div><b class="${C.surplus<0?'bad':''}">${L(C.surplus)}</b><span>Monthly surplus after commitments</span></div><div><b>${L(C.investable)}</b><span>Can be invested now</span></div><div><b class="${C.lifeGap?'bad':''}">${L(C.lifeGap)}</b><span>Life cover gap</span></div></div></div>
+  <div class="fig">${pyramidSVG()}<p class="note" style="text-align:center">Built bottom-up: fix the lower layers before investing for growth.</p></div>
+ </div>
+ <h3 style="margin-top:20px">First things to do</h3><div id="ovActs"></div>
+ <p><a href="#plan">See the full action plan →</a></p>`;
+ $('#ovActs').innerHTML=actions().slice(0,4).map((a,i)=>`<div class="act"><b class="n" style="font:500 22px Spectral,serif;color:var(--acc)">${i+1}</b><div><div class="tag">${esc(a.area)}</div><div>${a.t}</div></div></div>`).join('')}
+
+// ---------- health ----------
+function renderHealth(){const r=C.ratios;
+ $('#v-health').innerHTML=`<h2>${r.filter(x=>/OK|Healthy|Adequate/.test(x.s)).length} of 11 ratios are healthy</h2><p class="lede">The same ratio dashboard as the FPWM model, with the benchmarks used in class.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Ratio</th><th class="n">Value</th><th>Benchmark</th><th>Status</th><th>What it means</th></tr></thead><tbody>${r.map(x=>`<tr><td><b>${x.n}</b><div class="note">${x.f}</div></td><td class="n">${fmtR(x.v,x.fmt)}</td><td class="small">${x.b}</td><td>${pill(x.s)}</td><td class="small">${x.i}</td></tr>`).join('')}</tbody></table></div>
+ <div class="grid" style="margin-top:24px"><div><h3>Personal balance sheet</h3>${bar('Liquid',C.liquid,C.assets,L(C.liquid))}${bar('Investments',C.invest,C.assets,L(C.invest))}${bar('Personal use',C.personal,C.assets,L(C.personal))}${bar('Liabilities',C.liab,C.assets,L(C.liab),1)}<p class="small">Net worth <b>${L(C.netWorth)}</b> on total assets of ${L(C.assets)}.</p></div>
+ <div><h3>Monthly cash flow</h3>${bar('Income',C.netInc,C.netInc,L(C.netInc))}${bar('Commitments',C.totalC,C.netInc,L(C.totalC),C.totalC/C.netInc>.7)}${bar('Disciplined saving',C.discip,C.netInc,L(C.discip))}${bar('Surplus',Math.max(0,C.surplus),C.netInc,L(C.surplus))}<p class="small">Discretionary spends that could be cut: <b>${L(C.cut)}</b>/month.</p></div></div>
+ <div class="card soft" style="margin-top:24px"><h3>Explain my health check</h3><p class="small mute noai">Plain-language explanations run in the Claude version of Arth.</p>
+ <div class="row ai"><select id="hLang" style="width:auto"><option>English</option><option>Hindi</option><option>Odia</option><option>Hinglish</option></select><button class="pri" id="hGo" type="button">Explain it simply</button></div><div class="aiout" id="hOut"></div></div>`}
+
+// ---------- protect ----------
+const PZ={si:500000,capType:'percent',capVal:1,copay:0,sub:0,bill:350000,room:9000,days:4,nonpay:.06,linked:.7,txt:''};
+function claimSim(){const z=PZ;const cap=z.capType==='percent'?z.si*z.capVal/100:z.capType==='fixed'?z.capVal:Infinity;const ratio=z.room>cap?cap/z.room:1;
+ const nonpay=z.bill*z.nonpay;const linked=(z.bill-nonpay)*z.linked;const prop=ratio<1?linked*(1-ratio):0;
+ let adm=z.bill-nonpay-prop;let subCut=0;if(z.sub>0&&adm>z.sub){subCut=adm-z.sub;adm=z.sub}const co=adm*z.copay/100;let pay=adm-co;let siCut=0;if(pay>z.si){siCut=pay-z.si;pay=z.si}
+ return{cap,ratio,nonpay,prop,subCut,co,siCut,pay,oop:z.bill-pay}}
+function renderClaim(){const r=claimSim(),z=PZ;
+ $('#clOut').innerHTML=`<div class="kpis"><div><b class="good">${L(r.pay)}</b><span>Insurer pays (estimate)</span></div><div><b class="bad">${L(r.oop)}</b><span>You pay from pocket</span></div></div>
+ ${bar('Hospital bill',z.bill,z.bill,L(z.bill))}${bar('Non-payables',r.nonpay,z.bill,'−'+L(r.nonpay),1)}${bar('Room-rent deduction',r.prop,z.bill,'−'+L(r.prop),1)}${r.subCut?bar('Sub-limit cut',r.subCut,z.bill,'−'+L(r.subCut),1):''}${r.co?bar('Co-pay',r.co,z.bill,'−'+L(r.co),1):''}${r.siCut?bar('Above sum insured',r.siCut,z.bill,'−'+L(r.siCut),1):''}
+ <p class="small">${r.ratio<1?`<b>The room-rent trap:</b> your policy allows ${L(r.cap)} a day but the room costs ${L(z.room)}. Many policies then pay only ${pc(r.ratio,0)} of room-linked charges (doctor fees, nursing, tests) as well, not just the room difference. That is why ${L(r.prop)} is cut.`:'Your room is within the policy limit, so there is no proportionate deduction.'} Estimate only; the final amount depends on your exact policy wording and the insurer's or TPA's assessment.</p>`}
+function endowCalc(){const e=P.endow;if(!e||!N(e.prem)||!N(e.term))return null;const T=N(e.term),pd=N(e.paid),rem=Math.max(0,T-pd);
+ const full=irr([...Array(T).fill(-e.prem),N(e.mat)]);
+ const cf=[-N(e.sv)];for(let t=0;t<rem;t++){cf[t]=(cf[t]||0)-e.prem}cf[rem]=(cf[rem]||0)+N(e.mat);if(rem===0)cf[0]=-N(e.sv)+N(e.mat);
+ const marg=rem>0?irr(cf):NaN;
+ let alt=N(e.sv)*fv(e.alt,rem);for(let t=0;t<rem;t++)alt+=e.prem*fv(e.alt,rem-t);
+ return{full,marg,rem,alt,diff:alt-N(e.mat)}}
+function renderProtect(){const e=endowCalc();
+ $('#v-protect').innerHTML=`<h2>${C.lifeGap||C.famGap||C.parGap?'Protection has gaps to close before investing':'Protection is in place'}</h2><p class="lede">Cover is sized by need, not by product. Only permanent policies count, because employer cover ends when the job does.</p>
+ <div class="grid"><div class="card"><h3>Life cover</h3><table><tbody>
+ <tr><td>Corpus for household needs (${inr(P.familyNeed)}/month ÷ ${pc(P.A.lifeRate,0)})</td><td class="n">${L(C.corpus)}</td></tr><tr><td>+ Children's education</td><td class="n">${L(C.eduFund)}</td></tr><tr><td>+ Loans to repay</td><td class="n">${L(C.liab)}</td></tr><tr><td>− Liquid and invested assets</td><td class="n">−${L(C.liquid+C.invest)}</td></tr>
+ <tr><td><b>Cover required</b></td><td class="n"><b>${L(C.lifeReq)}</b></td></tr><tr><td>Permanent cover today</td><td class="n">${L(C.permLife)}</td></tr><tr><td><b>Gap</b></td><td class="n bad"><b>${L(C.lifeGap)}</b></td></tr></tbody></table>
+ <p>${C.term?`Buy a <b>pure term plan of ${L(C.term)}</b>.`:'No new term cover needed.'} ${C.allLife>C.permLife?`Employer cover of ${L(C.allLife-C.permLife)} helps only while the job lasts.`:''}</p></div>
+ <div class="card"><h3>Health cover</h3><table><tbody><tr><td>Family floater benchmark (${esc(P.city)})</td><td class="n">${L(C.benchFam)}</td></tr><tr><td>Permanent family cover</td><td class="n">${L(C.permFam)}</td></tr><tr><td><b>Top-up needed</b></td><td class="n ${C.famGap?'bad':''}"><b>${L(C.famGap)}</b></td></tr>
+ <tr><td>Parents' benchmark (${N(P.parents)} × ${L(P.A.hParent)})</td><td class="n">${L(C.benchPar)}</td></tr><tr><td>Permanent parents' cover</td><td class="n">${L(C.permPar)}</td></tr><tr><td><b>Parents' gap</b></td><td class="n ${C.parGap?'bad':''}"><b>${L(C.parGap)}</b></td></tr></tbody></table>
+ <p class="small">A <b>super top-up</b> is usually the cheapest way to raise family cover above the base policy. Parents need their own senior-citizen policy.</p></div></div>
+
+ <div class="card" style="margin-top:24px"><h3>Endowment and ULIP X-ray</h3><p class="small mute">Enter the figures from the policy's benefit illustration. Sample figures are illustrative.</p>
+ <div class="fields">${[['prem','Annual premium ₹'],['term','Policy term (years)'],['paid','Years already paid'],['sv','Surrender value today ₹'],['mat','Expected maturity incl. bonus ₹'],['alt','Safe alternative return % (e.g. PPF, check current rate)']].map(([k,l])=>`<label class="f">${l}<input type="number" step="any" data-e="${k}" value="${k==='alt'?+(N(P.endow[k])*100).toFixed(2):N(P.endow[k])}"></label>`).join('')}</div>
+ ${e?`<div class="kpis"><div><b class="${e.full<.06?'bad':''}">${pc(e.full)}</b><span>Return over the full term (IRR)</span></div><div><b class="${e.marg<P.endow.alt?'bad':'good'}">${pc(e.marg)}</b><span>Return from continuing from today</span></div><div><b class="${e.diff>0?'bad':''}">${L(e.diff)}</b><span>Extra corpus if you surrender and invest at ${pc(P.endow.alt)} instead</span></div></div>
+ <p>${e.marg<P.endow.alt?`Continuing earns about ${pc(e.marg)} a year on the money still locked in, less than the ${pc(P.endow.alt)} safe alternative. <b>Consider surrendering or making the policy paid-up</b>, and buying term cover plus a SIP with the premium. Check surrender charges and tax first, and replace the life cover <i>before</i> you stop the policy.`:`Continuing earns about ${pc(e.marg)} a year, at least as much as the safe alternative, so keeping it is reasonable.`}</p>`:'<p class="mute">Add the policy figures to see its real return.</p>'}</div>
+
+ <div class="card" style="margin-top:24px"><h3>Policy decoder</h3><p>Upload your health policy wording (PDF) or paste its text. Arth finds the clauses that decide how much of a claim is paid: room-rent limits, co-pay, sub-limits, waiting periods and exclusions.</p>
+ <div class="row"><input type="file" id="pdfIn" accept=".pdf,.txt" style="width:auto"><span class="small mute" id="pdfMsg"></span></div>
+ <textarea id="polTxt" placeholder="…or paste the policy wording here" style="margin-top:8px">${esc(PZ.txt)}</textarea>
+ <div class="row" style="margin-top:8px"><button class="pri ai" id="decAI" type="button">Decode with AI</button><button id="decQ" type="button">Quick scan (no AI)</button></div><div id="decOut"></div></div>
+
+ <div class="card" style="margin-top:24px"><h3>Claim simulator</h3><p class="small mute">See what a hospital bill actually costs you under your policy. The decoder fills these in when it finds them.</p>
+ <div class="fields">${[['si','Sum insured ₹'],['capType','Room-rent limit','s',[['percent','% of sum insured per day'],['fixed','₹ per day'],['none','No limit']]],['capVal','Limit value (% or ₹)'],['copay','Co-pay %'],['sub','Sub-limit for this treatment ₹ (0 = none)'],['bill','Hospital bill ₹'],['room','Room rent you chose ₹/day'],['days','Days admitted'],['nonpay','Non-payable items % of bill'],['linked','Share of bill linked to room %']].map(([k,l,ty,o])=>`<label class="f">${l}${ty==='s'?`<select data-z="${k}">${o.map(([v,t])=>`<option value="${v}"${PZ[k]===v?' selected':''}>${t}</option>`).join('')}</select>`:`<input type="number" step="any" data-z="${k}" value="${/nonpay|linked/.test(k)?+(PZ[k]*100).toFixed(1):PZ[k]}">`}</label>`).join('')}</div><div id="clOut"></div>
+ <div class="ai" style="margin-top:8px"><button id="clAI" type="button">Explain this claim in plain words</button></div><div class="aiout" id="clAIo"></div></div>`;
+ renderClaim()}
+$('#v-protect').addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.e){P.endow[el.dataset.e]=el.dataset.e==='alt'?+el.value/100:+el.value;save();clearTimeout(window._et);window._et=setTimeout(()=>{const y=scrollY;renderProtect();scrollTo(0,y);const f=document.querySelector(`[data-e="${el.dataset.e}"]`);f?.focus()},700)}
+ if(el.dataset.z){const k=el.dataset.z;PZ[k]=k==='capType'?el.value:/nonpay|linked/.test(k)?+el.value/100:+el.value;renderClaim()}
+ if(el.id==='polTxt')PZ.txt=el.value});
+
+// PDF text
+const loadS=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('the PDF reader could not load'));document.head.appendChild(s)});
+let pdfReady=null;const PDFB='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function pdfLib(){return pdfReady??=(async()=>{await loadS(PDFB+'pdf.min.js');await loadS(PDFB+'pdf.worker.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFB+'pdf.worker.min.js';return pdfjsLib})().catch(e=>{pdfReady=null;throw e})}
+async function pdfText(file){await pdfLib();
+ const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out='';for(let i=1;i<=Math.min(doc.numPages,60);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();out+=`\n[Page ${i}]\n`+tc.items.map(t=>t.str).join(' ')}return out}
+$('#v-protect').addEventListener('change',async e=>{if(e.target.id!=='pdfIn')return;const f=e.target.files[0];if(!f)return;const m=$('#pdfMsg');m.textContent='Reading…';
+ try{const t=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text();PZ.txt=t;$('#polTxt').value=t.slice(0,200000);m.textContent=`Read ${t.length.toLocaleString('en-IN')} characters from ${f.name}.`}catch(err){m.textContent='Could not read this file: '+err.message}});
+const TOPICS=[['Room rent',/room rent|room charges|single private|room category|per day/i],['ICU',/\bICU\b|intensive care/i],['Co-pay',/co-?pay|co-?payment/i],['Waiting periods',/waiting period|pre-?existing/i],['Sub-limits',/sub-?limit|limited to|capped at|maximum of/i],['Restoration',/restor|recharge|reinstat/i],['No-claim bonus',/no claim bonus|cumulative bonus/i],['Exclusions',/exclu|not covered|shall not be liable/i]];
+function quickScan(t){const sents=[];let page=1;t.split(/(?<=[.;])\s+|\n/).forEach(s=>{const m=s.match(/\[Page (\d+)\]/);if(m)page=+m[1];if(s.length>25&&s.length<500)sents.push({s:s.replace(/\[Page \d+\]/,'').trim(),page})});
+ return TOPICS.map(([k,re])=>({k,hits:sents.filter(x=>re.test(x.s)).slice(0,4)}))}
+$('#v-protect').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=($('#polTxt')?.value||'').trim();
+ if(b.id==='decQ'){if(!t){$('#decOut').innerHTML='<p class="bad">Upload or paste the policy wording first.</p>';return}const r=quickScan(t);
+  $('#decOut').innerHTML=`<p class="small mute">Keyword scan: the sentences most likely to matter. Read each one against your situation.</p>`+r.map(x=>`<h3 style="margin-top:14px">${x.k} ${x.hits.length?'':'<span class="pill p-mid">not found</span>'}</h3>${x.hits.map(h=>`<p class="small">“${esc(h.s.slice(0,320))}” <span class="mute">p.${h.page}</span></p>`).join('')}`).join('')}
+ if(b.id==='decAI'&&AI){if(!t){$('#decOut').innerHTML='<p class="bad">Upload or paste the policy wording first.</p>';return}b.disabled=true;$('#decOut').innerHTML='<p class="mute">Reading the policy…</p>';
+  try{const j=await AI.json(`You are an expert on Indian health insurance policy wordings. Read the policy text below and extract the terms that decide claim payouts. Return ONLY JSON with this shape:
+{"plan_name":string|null,"insurer":string|null,"sum_insured":number|null,"room_rent":{"type":"percent"|"fixed"|"category"|"none"|"unknown","value":number|null,"text":string},"icu_limit":string|null,"copay_percent":number,"copay_text":string|null,"waiting":{"initial_days":number|null,"pre_existing_months":number|null,"specific_disease_months":number|null},"sub_limits":[{"item":string,"limit":string}],"key_exclusions":[string],"restoration":string|null,"no_claim_bonus":string|null,"red_flags":[{"issue":string,"why_it_matters":string}],"clauses":[{"topic":string,"quote":string,"page":number|null}]}
+Rules: use null if a term is not in the text; never guess. "percent" means % of sum insured per day; "fixed" means rupees per day. Quotes must be copied from the text, under 30 words each, at most 8. Red flags are terms that commonly cause claim deductions or rejections, explained in one plain sentence for a layperson. At most 6 exclusions and 6 sub-limits.
+POLICY TEXT:
+${t.slice(0,90000)}`,{modelTier:'complex'});
+   if(j.sum_insured)PZ.si=+j.sum_insured;if(j.room_rent&&/percent|fixed|none/.test(j.room_rent.type)){PZ.capType=j.room_rent.type;if(j.room_rent.value!=null)PZ.capVal=+j.room_rent.value}if(j.copay_percent!=null)PZ.copay=+j.copay_percent;
+   const li=a=>(a||[]).map(x=>`<li>${esc(typeof x==='string'?x:Object.values(x).join(': '))}</li>`).join('');
+   $('#decOut').innerHTML=`<h3 style="margin-top:14px">${esc(j.plan_name||'Your policy')} <span class="mute small">${esc(j.insurer||'')}</span></h3>
+   <table><tbody><tr><td>Sum insured</td><td>${j.sum_insured?L(j.sum_insured):'–'}</td></tr><tr><td>Room rent</td><td>${esc(j.room_rent?.text||'–')}</td></tr><tr><td>ICU</td><td>${esc(j.icu_limit||'–')}</td></tr><tr><td>Co-pay</td><td>${esc(j.copay_text||(j.copay_percent?j.copay_percent+'%':'None found'))}</td></tr><tr><td>Waiting periods</td><td>${esc([j.waiting?.initial_days!=null?j.waiting.initial_days+' days initial':'',j.waiting?.pre_existing_months!=null?j.waiting.pre_existing_months+' months pre-existing':'',j.waiting?.specific_disease_months!=null?j.waiting.specific_disease_months+' months specific diseases':''].filter(Boolean).join(' · ')||'–')}</td></tr><tr><td>Restoration</td><td>${esc(j.restoration||'–')}</td></tr><tr><td>No-claim bonus</td><td>${esc(j.no_claim_bonus||'–')}</td></tr></tbody></table>
+   ${j.red_flags?.length?`<h3 style="margin-top:14px" class="bad">Watch out for</h3><ul>${(j.red_flags||[]).map(r=>`<li><b>${esc(r.issue)}</b> – ${esc(r.why_it_matters)}</li>`).join('')}</ul>`:''}
+   ${j.sub_limits?.length?`<h3>Sub-limits</h3><ul>${li(j.sub_limits)}</ul>`:''}${j.key_exclusions?.length?`<h3>Key exclusions</h3><ul>${li(j.key_exclusions)}</ul>`:''}
+   ${j.clauses?.length?`<details><summary>Clauses quoted from your policy</summary>${j.clauses.map(c=>`<p class="small"><b>${esc(c.topic)}</b>: “${esc(c.quote)}” <span class="mute">${c.page?'p.'+esc(c.page):''}</span></p>`).join('')}</details>`:''}
+   <p class="small good">The claim simulator below now uses these terms.</p>`;
+   const y=scrollY;const keep=$('#decOut').innerHTML;renderProtect();$('#decOut').innerHTML=keep;scrollTo(0,y)
+  }catch(err){$('#decOut').innerHTML=`<p class="bad">${esc(err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again in a minute.':'Could not decode: '+(err.message||err))}</p>`}finally{const bb=$('#decAI');if(bb)bb.disabled=false}}
+ if(b.id==='clAI'&&AI){const r=claimSim();aiTo('#clAIo',`Explain to an Indian family, in 6 short plain sentences, why their health insurance claim pays ${inr(r.pay)} on a hospital bill of ${inr(PZ.bill)}. Facts: sum insured ${inr(PZ.si)}; room-rent limit ${r.cap===Infinity?'none':inr(r.cap)+' per day'}; room chosen ${inr(PZ.room)} per day for ${PZ.days} days; non-payable items ${inr(r.nonpay)}; proportionate room-rent deduction ${inr(r.prop)}; sub-limit cut ${inr(r.subCut)}; co-pay ${inr(r.co)}. End with two practical tips to avoid this next time (e.g. choose a room within the limit, upgrade to a policy without room-rent caps). No markdown.`,b)}
+ if(b.id==='hGo'&&AI)aiTo('#hOut',`You are Arth, a friendly family financial planner in India. Explain this family's financial health check in ${$('#hLang').value}, in at most 8 short sentences, plain words, no jargon, no markdown. Start with the single most urgent issue. Data: ${JSON.stringify(brief())}`,b)});
+
+// ---------- goals ----------
+function renderGoals(){const w={eqRet:W.eqRet??P.A.eqRet,retAge:W.retAge??P.retAge,extra:W.extra??0};
+ $('#v-goals').innerHTML=`<h2>${C.goalsOK?`Goals are fundable, with ${L(C.spare)} a month to spare`:`Goals need ${L(-C.spare)} a month more than ${P.name?esc(P.name.split(' ')[0]):'the family'} can save`}</h2><p class="lede">Short-term goals (≤ ${P.A.shortYrs} years) are set aside as a lump sum in a debt fund; long-term goals and retirement get equity SIPs.</p>
+ <div class="g2"><div><div class="scroll"><table class="stack"><thead><tr><th>Goal</th><th class="n">Cost today</th><th class="n">Years</th><th class="n">Future cost</th><th class="n">Set aside now</th><th class="n">Monthly SIP</th></tr></thead><tbody>${C.goals.map(g=>`<tr><td>${esc(g.label)}</td><td class="n">${L(g.cost)}</td><td class="n">${g.years}</td><td class="n">${L(g.fv)}</td><td class="n">${g.lump?L(g.lump):''}</td><td class="n">${g.sip?inr(g.sip):''}</td></tr>`).join('')}
+ <tr><td><b>Retirement</b> at ${w.retAge} (${C.yir} years in retirement)</td><td class="n">${inr(P.retExp)}/mo</td><td class="n">${C.ytr}</td><td class="n">${L(C.retCorpus)}</td><td></td><td class="n">${inr(C.retSip)}</td></tr></tbody></table></div>
+ <p class="small mute">Retirement corpus: ${inr(P.retExp)} a month today grows to ${L(C.retExpAnnual)} a year at retirement, funded as a growing annuity at ${pc(P.A.postRet,0)}. Existing EPF/PPF of ${L(C.retAssets)} should grow to ${L(C.retAssetsFV)}, leaving a gap of ${L(C.retGap)}.</p></div>
+ <div class="card soft"><h3>Can monthly savings fund it?</h3>${bar('SIP needed',C.sipNeed,Math.max(C.sipNeed,C.capacity),inr(C.sipNeed),!C.goalsOK)}${bar('Saving capacity',C.capacity,Math.max(C.sipNeed,C.capacity),inr(C.capacity))}
+ <h3 style="margin-top:16px">What if…</h3>
+ <label class="f">Retire at <b id="wRa">${w.retAge}</b><input type="range" min="45" max="65" value="${w.retAge}" data-w="retAge"></label>
+ <label class="f">Equity return <b id="wEq">${pc(w.eqRet,0)}</b><input type="range" min="8" max="15" step="0.5" value="${w.eqRet*100}" data-w="eqRet"></label>
+ <label class="f">Save extra each month <b id="wEx">${inr(w.extra)}</b><input type="range" min="0" max="50000" step="1000" value="${w.extra}" data-w="extra"></label>
+ <p class="small">Cutting the ${L(C.cut)} of discretionary spends and redirecting the ${L(C.endowPrem/12)}/month endowment premium closes ${L(C.cut+C.endowPrem/12)} of the gap.</p><button type="button" id="wReset">Reset</button></div></div>`}
+$('#v-goals').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;W[k]=k==='eqRet'?+e.target.value/100:+e.target.value;C=calc(P,W);const y=scrollY;renderGoals();scrollTo(0,y);document.querySelector(`[data-w="${k}"]`)?.focus()});
+$('#v-goals').addEventListener('click',e=>{if(e.target.id==='wReset'){W={};C=calc(P,W);renderGoals()}});
+
+// ---------- invest ----------
+const IV={rf:D.rf,amt:null,uni:new Set(SYMS)};
+function renderInvest(){const amt=IV.amt??C.investable;const R=sharpe(IV.rf,amt,[...IV.uni]);const ok=R.opt.bp<=C.maxBeta;
+ $('#v-invest').innerHTML=`<h2>${amt>0?`${L(amt)} can go into a ${R.n}-stock Sharpe portfolio with a Sharpe ratio of ${R.opt.sh.toFixed(2)}`:'Nothing is free to invest yet: protection and goals come first'}</h2>
+ <div class="g2"><div><h3>How much can be invested</h3><table><tbody><tr><td>Liquid money today</td><td class="n">${L(C.liquid)}</td></tr><tr><td>Less: repay high-cost debt (≥ ${pc(P.A.highCost,0)})</td><td class="n">−${L(C.highDebt)}</td></tr><tr><td>Less: emergency fund (${C.efMonths} months)</td><td class="n">−${L(C.efReq)}</td></tr><tr><td>Less: money for goals due within ${P.A.shortYrs} years</td><td class="n">−${L(C.shortLump)}</td></tr><tr><td><b>Investable amount</b></td><td class="n"><b>${L(C.investable)}</b></td></tr></tbody></table>
+ <p class="small mute">Existing EPF, PPF and mutual funds stay as they are; monthly SIPs fund the long-term goals.</p></div>
+ <div class="card soft"><h3>Model settings</h3><div class="fields"><label class="f">Risk-free rate % (91-day T-bill)<input type="number" step="0.01" id="ivRf" value="${(IV.rf*100).toFixed(2)}"></label><label class="f">Amount to invest ₹<input type="number" id="ivAmt" value="${Math.round(amt)}"></label></div>
+ <p class="small">Suitability: risk profile <b>${C.profile}</b> allows portfolio beta up to ${C.maxBeta>5?'any level':C.maxBeta}. This portfolio's beta is <b>${R.opt.bp.toFixed(2)}</b> → ${pill(ok?'Suitable':'Too risky')}</p></div></div>
+ <h3 style="margin-top:20px">Stock universe</h3><p class="small mute">Top two 5-year performers per sector from the Nifty 100. Untick a stock to remove it and the model re-optimises.</p>
+ <div class="chips">${SYMS.map(s=>`<label><input type="checkbox" data-u="${s}"${IV.uni.has(s)?' checked':''}>${s}</label>`).join('')}</div>
+ <div class="g2" style="margin-top:20px"><div><h3>Optimal weights (cut-off C* = ${R.cs.toFixed(4)})</h3>${R.L.filter(x=>x.inc).map(x=>bar(x.s,x.w,R.L[0]?Math.max(...R.L.map(y=>y.w)):1,pc(x.w))).join('')}
+ <div class="scroll"><table class="stack" style="margin-top:10px"><thead><tr><th>Stock</th><th>Sector</th><th class="n">Amount</th><th class="n">Price</th><th class="n">Shares</th></tr></thead><tbody>${R.L.filter(x=>x.inc).map(x=>`<tr><td>${x.s}</td><td>${esc(x.sector)}</td><td class="n">${inr(x.amt)}</td><td class="n">${inr(x.price)}</td><td class="n">${x.sh}</td></tr>`).join('')}</tbody></table></div><p class="small">Whole shares cost ${inr(R.invested)}; the rest stays in a liquid fund.</p></div>
+ <div><h3>Portfolio vs alternatives</h3><div class="scroll"><table><thead><tr><th>Measure</th><th class="n">Sharpe portfolio</th><th class="n">Equal weight</th><th class="n">NIFTY 50</th></tr></thead><tbody>${[['Expected return','Rp',pc],['Beta','bp',x=>x.toFixed(2)],['Total risk σ','sd',pc],['Sharpe ratio','sh',x=>x.toFixed(2)],['Treynor ratio','tr',x=>x.toFixed(3)]].map(([n,k,f])=>`<tr><td>${n}</td><td class="n"><b>${f(R.opt[k])}</b></td><td class="n">${f(R.eq[k])}</td><td class="n">${f(R.mk[k])}</td></tr>`).join('')}</tbody></table></div>
+ <p class="small mute">Expected returns are the 5-year historical average of monthly log returns, annualised. Past returns do not guarantee future returns; the model shows how the cut-off method allocates, not a buy recommendation.</p></div></div>
+ <details class="sec"><summary>Ranked table and cut-off workings</summary><div class="scroll"><table class="stack"><thead><tr><th>Rank</th><th>Stock</th><th class="n">E(R)</th><th class="n">Beta</th><th class="n">σ²e</th><th class="n">ERB</th><th class="n">Cᵢ</th><th>Include?</th></tr></thead><tbody>${R.L.map((x,i)=>`<tr><td>${i+1}</td><td>${x.s}</td><td class="n">${pc(x.ER)}</td><td class="n">${x.b.toFixed(3)}</td><td class="n">${x.se.toFixed(4)}</td><td class="n">${x.erb.toFixed(4)}</td><td class="n">${x.Ci.toFixed(4)}</td><td>${x.inc?pill('Yes'):'<span class="mute">No</span>'}</td></tr>`).join('')}</tbody></table></div></details>`}
+$('#v-invest').addEventListener('change',e=>{const el=e.target;if(el.dataset.u){el.checked?IV.uni.add(el.dataset.u):IV.uni.delete(el.dataset.u);if(IV.uni.size<2){IV.uni.add(el.dataset.u);el.checked=true}}else if(el.id==='ivRf')IV.rf=+el.value/100;else if(el.id==='ivAmt')IV.amt=+el.value;else return;const y=scrollY;renderInvest();scrollTo(0,y)});
+
+// ---------- doctor ----------
+function renderDoctor(){const yrs=20,r=P.A.eqRet;const rows=P.mf.map(m=>{const d=Math.max(0,N(m.ter)-N(m.dter));const drag=m.plan==='Regular'?N(m.value)*(fv(r-N(m.dter),yrs)-fv(r-N(m.ter),yrs)):0;return{...m,d,drag}});
+ const tot=sum(rows.map(x=>x.drag)),mv=sum(rows.map(x=>x.value));const cats={};rows.forEach(x=>{cats[x.cat]=(cats[x.cat]||0)+1});
+ const flags=[];Object.entries(cats).filter(([,n])=>n>1).forEach(([c,n])=>flags.push(`${n} funds in the same category (${c}). They likely hold many of the same stocks; one fund does the job.`));
+ const sm=sum(rows.filter(x=>/Small|Sectoral/.test(x.cat)).map(x=>x.value));if(mv&&sm/mv>.3)flags.push(`${pc(sm/mv,0)} is in small-cap or sectoral funds, which is high-risk for most families.`);
+ P.pol.filter(p=>/Endowment|ULIP|Money/.test(p.type)).forEach(p=>flags.push(`${p.label}: insurance mixed with investment. See the X-ray in Protect for its real return.`));
+ const reg=rows.filter(x=>x.plan==='Regular').length;
+ $('#v-doctor').innerHTML=`<h2>${tot>0?`Regular plans could cost ${L(tot)} over ${yrs} years`:'No commission drag found'}</h2><p class="lede">Regular plans pay a distributor commission every year through a higher expense ratio. Direct plans of the same fund don't.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Fund</th><th>Category</th><th>Plan</th><th class="n">Value</th><th class="n">Expense ratio</th><th class="n">Direct</th><th class="n">Cost over ${yrs} yrs</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.fund)}</td><td>${esc(x.cat)}</td><td>${x.plan==='Regular'?pill('Regular'):pill('OK')}</td><td class="n">${L(x.value)}</td><td class="n">${pc(x.ter,2)}</td><td class="n">${pc(x.dter,2)}</td><td class="n ${x.drag?'bad':''}">${x.drag?L(x.drag):'–'}</td></tr>`).join('')}</tbody></table></div>
+ <p class="small mute">Assumes today's value grows ${yrs} years at ${pc(r,0)} before costs, with no new money. Edit holdings in Profile.</p>
+ <h3 style="margin-top:20px">Findings</h3>${flags.length||reg?`<ul>${reg?`<li>${reg} of ${rows.length} funds are regular plans. Switching to the direct plan of the same fund keeps the strategy and cuts the cost. A switch counts as a sale, so check exit load and capital-gains tax, or switch only new SIPs first.</li>`:''}${flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p>No overlap or concentration issues found.</p>'}`}
+
+// ---------- discover ----------
+function disc(){const o=[],age=N(P.age),inc=C.annualInc;const has=re=>P.pol.some(p=>re.test(p.type)&&p.perm==='Y');
+ o.push({p:'Pure term life insurance',s:C.lifeGap>0?'Missing':'Have',w:C.lifeGap>0?`Your family needs ${L(C.lifeReq)} of cover and has ${L(C.permLife)} that lasts beyond your job. A term plan is the cheapest way to close that gap.`:'Your permanent life cover meets the needs-based requirement.',l:'Pure term (no maturity benefit), cover to age 60–65, claim settlement ratio, riders only if needed.'});
+ o.push({p:'Super top-up health cover',s:C.famGap>0?'Consider':'Have',w:C.famGap>0?`Your base floater is ${L(C.permFam)} against a ${L(C.benchFam)} benchmark. A super top-up kicks in above a deductible, so it adds large cover at a low premium.`:'Your family health cover meets the benchmark.',l:'Deductible equal to your base cover, no room-rent cap, aggregate (super) not per-claim deductible.'});
+ if(N(P.parents)>0)o.push({p:'Senior-citizen health policy for parents',s:C.parGap>0?'Missing':'Have',w:C.parGap>0?`Parents rely on ${C.allPar>C.permPar?'employer cover, which ends with the job':'no permanent cover'}. A hospital stay at their age can cost lakhs.`:'Parents have permanent cover.',l:'Pre-existing disease waiting period, co-pay, sub-limits on common procedures (cataract, joint replacement).'});
+ const idle=sum(P.assets.filter(a=>/saving/i.test(a.label)).map(a=>a.value));if(idle>C.efReq*.5)o.push({p:'Liquid fund or sweep-in FD for the emergency fund',s:'Consider',w:`${L(idle)} sits in a savings account. Keep the ${L(C.efReq)} emergency fund in a liquid fund or sweep-in FD for better returns with same-day access, and invest the rest.`,l:'Liquid funds: low expense ratio, direct plan. Sweep-in: auto-sweep threshold with your bank.'});
+ if(C.highDebt>0)o.push({p:'Pay off high-cost debt first',s:'Missing',w:`${L(C.highDebt)} of debt at ${pc(P.A.highCost,0)}+ interest. No investment reliably beats a 36–42% credit-card rate.`,l:'Pay from savings now; switch to paying the card in full every month.'});
+ if(P.daughterAge!==''&&N(P.daughterAge)<10&&P.daughterAge!=null)o.push({p:'Sukanya Samriddhi Yojana',s:'Consider',w:`Your daughter is ${N(P.daughterAge)}. SSY is a government savings scheme for girls under 10, suited to her education goal as the debt part of the plan.`,l:'Open at a post office or bank; check the current interest rate and the yearly deposit limits.'});
+ const ppf=P.commit.some(c=>/ppf/i.test(c.label))||P.assets.some(a=>/ppf/i.test(a.label));o.push({p:'PPF',s:ppf?'Have':'Consider',w:ppf?'You already contribute to PPF: a safe, long-term, tax-efficient debt anchor.':'A 15-year government-backed savings account; useful as the safe part of long-term goals.',l:'Contribute before the 5th of the month to earn that month\'s interest.'});
+ o.push({p:'NPS (National Pension System)',s:'Consider',w:`Retirement needs ${L(C.retSip)} a month of SIP. NPS is a low-cost retirement product; if your employer offers NPS contribution, it can be tax-efficient under either tax regime.`,l:'Tax benefit depends on your tax regime and employer: check with HR or a tax adviser.'});
+ const idx=P.mf.some(m=>/Index/.test(m.cat));if(!idx)o.push({p:'Index fund (direct plan)',s:'Consider',w:'A Nifty 50 or Nifty 100 index fund is a low-cost core for long-term SIPs; most active large-cap funds struggle to beat it after costs.',l:'Lowest expense ratio and tracking error among funds tracking the same index.'});
+ if(age>=18&&age<=50)o.push({p:'PMJJBY (government term cover)',s:'Consider',w:'₹2 lakh life cover for ₹436 a year through your bank, as a small add-on (not a replacement for a proper term plan).',l:'Auto-debit through your savings bank account; renews every June.'});
+ if(age>=18&&age<=70)o.push({p:'PMSBY (government accident cover)',s:'Consider',w:'₹2 lakh accidental death and disability cover for ₹20 a year through your bank.',l:'Auto-debit through your savings bank account.'});
+ if(age>=18&&age<=40&&inc<600000)o.push({p:'Atal Pension Yojana',s:'Consider',w:'A guaranteed small pension from 60 for those who are not income-tax payers.',l:'Not available to income-tax payers; contribution depends on joining age.'});
+ if(N(P.parents)>0&&N(P.parentAge)>=60)o.push({p:'Senior Citizens Savings Scheme (for parents\' savings)',s:'Consider',w:`Your parents are ${N(P.parentAge)}+. SCSS gives them a government-backed quarterly income on their own savings.`,l:'Opened in the parent\'s name at a post office or bank; check the current rate and investment limit.'});
+ if(!has(/Accident/))o.push({p:'Personal accident cover',s:'Consider',w:'Term and health cover do not replace income lost to a disabling accident. PA cover is cheap.',l:'Permanent and temporary total disability benefits, weekly income benefit.'});
+ const noNom=P.assets.filter(a=>a.nom!=='Y'&&a.cat!=='Personal');if(noNom.length)o.push({p:'Nominations and a simple will',s:'Missing',w:`${noNom.length} account${noNom.length>1?'s have':' has'} no nominee recorded (${noNom.map(a=>a.label).join(', ')}). Unclaimed money in India runs into tens of thousands of crores, often because families can't trace assets.`,l:'Add nominees online in each account; keep one list of all assets for the family.'});
+ return o}
+function renderDiscover(){const o=disc();const miss=o.filter(x=>x.s!=='Have').length;
+ $('#v-discover').innerHTML=`<h2>${miss} products and schemes your family could be using</h2><p class="lede">Most families don't know what exists for someone like them. Arth matches your situation to product <i>categories</i>, never brands, so there is nothing to sell you.</p>
+ <div class="grid">${o.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(x.p)}</h3>${pill(x.s)}</div><p>${esc(x.w)}</p><p class="small mute"><b>What to look for:</b> ${esc(x.l)}</p></div>`).join('')}</div>`}
+
+// ---------- stress ----------
+const SZ={jobM:6,parBill:800000,famBill:1000000,crash:.3,infl:.02};
+function stress(){const other=C.netInc-N(P.income[0]?.fixed);const burn=Math.max(1,C.totalC-other);const after={term:C.term,fam:C.famGap,par:C.parGap};
+ const R=[];
+ const needJob=burn*SZ.jobM;R.push({k:'Main earner loses the job for '+SZ.jobM+' months',need:needJob,b:Math.min(needJob,C.liquid-C.highDebt),a:Math.min(needJob,C.efReq),n:`Commitments of ${L(C.totalC)}/month against ${L(other)} of other income. Cash runway today: ${(Math.max(0,C.liquid-C.highDebt)/burn).toFixed(1)} months; with the plan the emergency fund alone covers ${(C.efReq/burn).toFixed(1)} months. Employer health and life cover also stop.`});
+ R.push({k:`A parent is hospitalised (${L(SZ.parBill)} bill)`,need:SZ.parBill,b:Math.min(SZ.parBill,C.permPar),a:Math.min(SZ.parBill,C.permPar+after.par),n:`Permanent parents' cover today: ${L(C.permPar)}${C.allPar>C.permPar?` (employer cover of ${L(C.allPar-C.permPar)} lasts only while employed)`:''}.`});
+ R.push({k:`A family member is hospitalised (${L(SZ.famBill)} bill)`,need:SZ.famBill,b:Math.min(SZ.famBill,C.permFam),a:Math.min(SZ.famBill,C.permFam+after.fam),n:`Family floater today ${L(C.permFam)}; the plan adds a ${L(after.fam)} top-up.`});
+ R.push({k:'The main earner dies',need:C.lifeReq+C.liquid+C.invest,b:C.permLife+C.liquid+C.invest,a:C.permLife+after.term+C.liquid+C.invest,n:`The family needs ${L(C.corpus)} to replace ${inr(P.familyNeed)}/month, plus education and loans. ${C.allLife>C.permLife?`Employer cover of ${L(C.allLife-C.permLife)} would pay only if death happens while in this job.`:''}`});
+ const eq=sum(P.assets.filter(a=>/equity|mutual|stock|share/i.test(a.label)).map(a=>a.value));const sp=sharpe(IV.rf,C.investable,[...IV.uni]);const loss=eq*SZ.crash+C.investable*sp.opt.bp*SZ.crash;
+ R.push({k:`Markets fall ${pc(SZ.crash,0)}`,need:loss,b:0,a:0,crash:1,n:`Paper loss of about ${L(loss)} on equity funds and the Sharpe portfolio (beta ${sp.opt.bp.toFixed(2)}). The emergency fund and short-term goal money sit in debt, so no goal due in the next ${P.A.shortYrs} years is hit. Don't sell; SIPs buy cheaper.`});
+ const C2=calc(P,{...W,infl:P.A.infl+SZ.infl});R.push({k:`Inflation runs ${pc(SZ.infl,0)} higher for good`,need:C2.retSip-C.retSip,b:0,a:0,crash:1,n:`The retirement corpus needed rises from ${L(C.retCorpus)} to ${L(C2.retCorpus)}, which means ${inr(C2.retSip-C.retSip)} more SIP every month.`});
+ return R}
+function renderStress(){const R=stress();const cov=R.filter(x=>!x.crash);const bOK=cov.filter(x=>x.b>=x.need*.999).length,aOK=cov.filter(x=>x.a>=x.need*.999).length;
+ $('#v-stress').innerHTML=`<h2>Today the family survives ${bOK} of ${cov.length} shocks; after the plan, ${aOK} of ${cov.length}</h2><p class="lede">Banks are stress-tested; families should be too. Each bar shows how much of the money needed is covered without breaking the family's goals.</p>
+ <div class="fields" style="margin-bottom:10px"><label class="f">Months without a job<input type="number" data-s="jobM" value="${SZ.jobM}"></label><label class="f">Parent's hospital bill ₹<input type="number" data-s="parBill" value="${SZ.parBill}"></label><label class="f">Family hospital bill ₹<input type="number" data-s="famBill" value="${SZ.famBill}"></label><label class="f">Market fall %<input type="number" data-s="crash" value="${SZ.crash*100}"></label><label class="f">Extra inflation %<input type="number" data-s="infl" value="${SZ.infl*100}"></label></div>
+ ${R.map(x=>`<div class="card" style="margin-top:14px"><h3>${esc(x.k)}</h3>${x.crash?`<p><b>${L(x.need)}</b></p>`:`${bar('Today',x.b,x.need,pc(x.need?x.b/x.need:1,0)+' covered',x.b<x.need*.999)}${bar('After the plan',x.a,x.need,pc(x.need?x.a/x.need:1,0)+' covered',x.a<x.need*.999)}<p class="small">Money needed: <b>${L(x.need)}</b>. Shortfall today: <b class="${x.need-x.b>1?'bad':''}">${L(Math.max(0,x.need-x.b))}</b>.</p>`}<p class="small mute">${esc(x.n)}</p></div>`).join('')}`}
+$('#v-stress').addEventListener('change',e=>{const k=e.target.dataset.s;if(!k)return;SZ[k]=/crash|infl/.test(k)?+e.target.value/100:+e.target.value;const y=scrollY;renderStress();scrollTo(0,y)});
+
+// ---------- plan ----------
+function actions(){const a=[];const e=endowCalc();
+ if(C.highDebt>0)a.push({area:'Debt',t:`Repay <b>${L(C.highDebt)}</b> of high-cost debt from savings now.`});
+ a.push({area:'Emergency fund',t:`Keep <b>${L(C.efReq)}</b> (${C.efMonths} months of commitments) in a liquid fund or sweep-in FD.${C.efShort?` Build ${L(C.efShort)} more first.`:''}`});
+ if(C.term)a.push({area:'Life insurance',t:`Buy a pure term plan of <b>${L(C.term)}</b> before changing jobs or stopping any old policy.`});
+ if(C.famGap||C.parGap)a.push({area:'Health insurance',t:`${C.famGap?`Top up the family floater by <b>${L(C.famGap)}</b> (a super top-up is cheapest). `:''}${C.parGap?`Buy a senior-citizen policy of <b>${L(C.parGap)}</b> for parents. `:''}Employer cover is not permanent.`});
+ if(C.shortLump)a.push({area:'Short-term goals',t:`Set aside <b>${L(C.shortLump)}</b> in a debt fund or RD for goals due within ${P.A.shortYrs} years.`});
+ if(e&&e.marg<P.endow.alt)a.push({area:'Endowment',t:`The endowment earns about ${pc(e.marg)} from here. Once term cover is in place, consider surrendering or making it paid-up and redirect <b>${L(P.endow.prem)}</b> a year into SIPs.`});
+ if(C.ratios[0].s!=='Healthy'&&C.cut)a.push({area:'Spending',t:`Cut <b>${L(C.cut)}</b>/month of discretionary spends: the commitment ratio falls from ${pc(C.ratios[0].v)} to ${pc((C.totalC-C.cut)/C.netInc)}.`});
+ a.push({area:'Long-term goals',t:`Run SIPs of <b>${inr(C.sipNeed)}</b>/month for goals and retirement against capacity of ${inr(C.capacity)}${C.goalsOK?'.':`: close the ${L(-C.spare)} gap by cutting spends, redirecting the endowment premium or moving the house goal out.`}`});
+ const regs=P.mf.filter(m=>m.plan==='Regular');if(regs.length)a.push({area:'Mutual funds',t:`Move ${regs.length} regular-plan fund${regs.length>1?'s':''} to direct plans (start with new SIPs to avoid tax).`});
+ if(C.investable>0){const R=sharpe(IV.rf,C.investable,[...IV.uni]);a.push({area:'Equity (Sharpe)',t:`Invest <b>${L(C.investable)}</b> across the ${R.n} stocks chosen by the Sharpe cut-off model (beta ${R.opt.bp.toFixed(2)}, ${R.opt.bp<=C.maxBeta?'suitable':'too risky'} for a ${C.profile.toLowerCase()} profile).`})}
+ const nn=P.assets.filter(a=>a.nom!=='Y'&&a.cat!=='Personal').length;if(nn)a.push({area:'Legacy',t:`Add nominees to ${nn} account${nn>1?'s':''} and keep one list of all assets for the family.`});
+ if(P.daughterAge!==''&&P.daughterAge!=null&&N(P.daughterAge)<10)a.push({area:'Discover',t:'Look at Sukanya Samriddhi Yojana for the daughter\'s education goal.'});
+ a.push({area:'Review',t:'Review the plan every year and after any job change, marriage, child or home purchase.'});return a}
+let DONE={};try{DONE=JSON.parse(localStorage.getItem('arthDone'))||{}}catch(e){}
+function renderPlan(){const a=actions();
+ $('#v-plan').innerHTML=`<h2>${a.length} steps, in the order a CFO would do them</h2><p class="lede">Protect first, then grow. Tick a step when it's done.</p>
+ <div>${a.map((x,i)=>{const k=x.area+':'+i;return`<div class="act${DONE[k]?' done':''}"><input type="checkbox" data-d="${esc(k)}"${DONE[k]?' checked':''} aria-label="Mark done"><div><div class="tag">${i+1}. ${esc(x.area)}</div><div class="t">${x.t}</div></div></div>`}).join('')}</div>
+ <div class="row" style="margin-top:18px"><button class="pri" id="rep" type="button">Download the full report</button><button id="repC" type="button">Copy report text</button><span class="small mute" id="repM"></span></div>`}
+$('#v-plan').addEventListener('change',e=>{const k=e.target.dataset.d;if(!k)return;DONE[k]=e.target.checked;try{localStorage.setItem('arthDone',JSON.stringify(DONE))}catch(_){}e.target.closest('.act').classList.toggle('done',e.target.checked)});
+function report(){const a=actions(),t=x=>x.replace(/<[^>]+>/g,'');const R=sharpe(IV.rf,C.investable,[...IV.uni]);
+ return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Arth report – ${esc(P.name||'family')}</title><style>body{font:15px/1.55 Georgia,serif;max-width:760px;margin:40px auto;padding:0 20px;color:#14110f}h1,h2{font-weight:500}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}td.n{text-align:right}.s{color:#555;font-size:13px}</style></head><body>
+ <h1>Arth family financial check-up</h1><p class="s">${esc(P.name||'')} · prepared ${new Date().toLocaleDateString('en-IN')} · decision-support prototype, not regulated advice</p>
+ <h2>${esc(finding())}</h2><p>Arth score <b>${C.score}/100</b>. Net worth ${L(C.netWorth)}; monthly surplus ${L(C.surplus)}; risk profile ${C.profile}.</p>
+ <h2>Action plan</h2><ol>${a.map(x=>`<li><b>${esc(x.area)}:</b> ${esc(t(x.t))}</li>`).join('')}</ol>
+ <h2>Ratios</h2><table>${C.ratios.map(x=>`<tr><td>${x.n}</td><td class="n">${fmtR(x.v,x.fmt)}</td><td>${x.s}</td><td>${x.i}</td></tr>`).join('')}</table>
+ <h2>Protection</h2><p>Life cover required ${L(C.lifeReq)}, permanent cover ${L(C.permLife)}, gap ${L(C.lifeGap)} → term plan ${L(C.term)}. Health: family top-up ${L(C.famGap)}, parents ${L(C.parGap)}.</p>
+ <h2>Goals</h2><table>${C.goals.map(g=>`<tr><td>${esc(g.label)}</td><td class="n">${L(g.fv)}</td><td class="n">${g.lump?'Lump '+L(g.lump):'SIP '+inr(g.sip)+'/mo'}</td></tr>`).join('')}<tr><td>Retirement</td><td class="n">${L(C.retCorpus)}</td><td class="n">SIP ${inr(C.retSip)}/mo</td></tr></table><p>SIP needed ${inr(C.sipNeed)}/month vs capacity ${inr(C.capacity)}.</p>
+ ${C.investable>0?`<h2>Sharpe equity portfolio (${L(C.investable)})</h2><table>${R.L.filter(x=>x.inc).map(x=>`<tr><td>${x.s}</td><td>${esc(x.sector)}</td><td class="n">${pc(x.w)}</td><td class="n">${inr(x.amt)}</td><td class="n">${x.sh} shares</td></tr>`).join('')}</table><p>Expected return ${pc(R.opt.Rp)}, risk ${pc(R.opt.sd)}, beta ${R.opt.bp.toFixed(2)}, Sharpe ${R.opt.sh.toFixed(2)} vs NIFTY 50 ${R.mk.sh.toFixed(2)}.</p>`:''}
+ <p class="s">Historical returns do not guarantee future returns. Personalised investment advice in India requires a SEBI-registered investment adviser.</p></body></html>`}
+$('#v-plan').addEventListener('click',async e=>{const m=$('#repM');
+ if(e.target.id==='rep'){const html=report(),fn='Arth-report-'+(P.name||'family').replace(/\W+/g,'-')+'.html';
+  if(DL){try{await DL.save({filename:fn,data:html});m.textContent='Saved. Open it in a browser and print to PDF if needed.'}catch(err){m.textContent='Download was not completed.'}}
+  else{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();m.textContent='Downloaded.'}catch(err){m.textContent='Downloads are blocked here; use Copy report text.'}}}
+ if(e.target.id==='repC'){const d=document.createElement('div');d.innerHTML=report().replace(/<style[\s\S]*?<\/style>/,'');try{await navigator.clipboard.writeText(d.innerText);m.textContent='Copied.'}catch(err){m.textContent='Copy was blocked by the browser.'}}});
+
+// ---------- AI helpers ----------
+function brief(){return{name:P.name,age:P.age,city:P.city,dependants:C.dependants,netMonthlyIncome:Math.round(C.netInc),monthlyCommitments:Math.round(C.totalC),surplus:Math.round(C.surplus),netWorth:Math.round(C.netWorth),liquid:C.liquid,riskProfile:C.profile,arthScore:C.score,ratios:C.ratios.map(r=>({ratio:r.n,value:+(+r.v).toFixed(3),status:r.s})),pyramid:C.pyr.map(p=>p.l+': '+(p.ok?'strong':'weak')),lifeCoverRequired:Math.round(C.lifeReq),permanentLifeCover:C.permLife,termPlanRecommended:C.term,healthTopUpFamily:C.famGap,parentsHealthGap:C.parGap,goals:C.goals.map(g=>({goal:g.label,futureCost:Math.round(g.fv),sip:Math.round(g.sip),lumpSum:Math.round(g.lump)})),retirementCorpus:Math.round(C.retCorpus),retirementSip:Math.round(C.retSip),sipNeeded:Math.round(C.sipNeed),savingCapacity:Math.round(C.capacity),investableNow:Math.round(C.investable),policies:P.pol.map(p=>p.label+' ('+p.type+', cover '+p.cover+', premium '+p.prem+', '+(p.perm==='Y'?'permanent':'employer')+')'),mutualFunds:P.mf.map(m=>m.fund+' '+m.plan+' '+m.value),actionPlan:actions().map(a=>a.area+': '+a.t.replace(/<[^>]+>/g,''))}}
+async function aiTo(sel,prompt,btn){const o=$(sel);if(!o||!AI)return;o.classList.add('on');o.textContent='Thinking…';if(btn)btn.disabled=true;
+ try{await AI(prompt,{onText:({text})=>{o.textContent=text}})}catch(err){o.textContent=err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again in a minute.':'Something went wrong: '+(err.message||err)}finally{if(btn)btn.disabled=false}}
+const HIST=[];const SUG=['Should I stop my LIC endowment policy?','How much term cover do I need and why?','Can I afford the house in 5 years?','What should I do first this month?','Explain the Sharpe portfolio in simple words'];
+$('#sugg').innerHTML=SUG.map(s=>`<button type="button" data-q="${esc(s)}" style="min-height:36px;font-weight:500">${esc(s)}</button>`).join('');
+async function ask(q){if(!AI||!q)return;const ch=$('#chat');HIST.push({role:'user',content:q});const u=document.createElement('div');u.className='msg u';u.textContent=q;ch.appendChild(u);const a=document.createElement('div');a.className='msg a';a.textContent='Thinking…';ch.appendChild(a);ch.scrollTop=ch.scrollHeight;
+ const sys=`You are Arth, an unbiased family financial planner for Indian households. You sell nothing and recommend product categories, never brands. Use ONLY the family data below for their numbers; if something is missing, say so. Be concise (under 150 words), warm and concrete, use ₹ with lakh/crore. Answer in ${$('#lang').value}. Remind them briefly to confirm big decisions with a SEBI-registered adviser only when the question is about buying or selling a specific investment. No markdown headings.\nFAMILY DATA: ${JSON.stringify(brief())}`;
+ const msgs=[{role:'user',content:sys+'\n\nQuestion: '+HIST[0].content},...HIST.slice(1)];
+ try{const r=await AI(msgs,{cache:false,onText:({text})=>{a.textContent=text;ch.scrollTop=ch.scrollHeight}});HIST.push({role:'assistant',content:r.text})}catch(err){HIST.pop();a.textContent=err.code==='rate_limited'?'Too many questions at once – try again in a minute.':err.code==='not_granted'?'AI access was not granted.':'Something went wrong: '+(err.message||err)}}
+$('#askF').addEventListener('submit',e=>{e.preventDefault();const q=$('#askQ').value.trim();$('#askQ').value='';ask(q)});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.dataset.q)});
+$('#qfGo').addEventListener('click',async()=>{const t=$('#qfText').value.trim();const m=$('#qfMsg');if(!t){m.textContent='Write a few lines about your family first.';return}if(!AI)return;const b=$('#qfGo');b.disabled=true;m.textContent='Reading…';
+ try{const j=await AI.json(`Turn this Indian family's description into a financial profile. Return ONLY JSON using exactly these keys (omit keys you cannot infer; all money in rupees per month unless noted; never invent numbers that are not stated or clearly implied):
+{"name":string,"age":number,"city":"Metro"|"Non-metro","spouse":"Yes"|"No","children":number,"daughterAge":number,"parents":number,"parentAge":number,"retAge":number,"familyNeed":number,"retExp":number,
+"income":[{"label":string,"fixed":number,"low":number,"high":number}],
+"commit":[{"label":string,"fixed":number,"low":number,"high":number,"cut":number,"type":"Living"|"Savings"}],
+"assets":[{"label":string,"value":number,"cat":"Liquid"|"Investment"|"Personal","ret":"Y"|"N","nom":"N"}],
+"liab":[{"label":string,"out":number,"rate":number,"months":number,"emi":number,"st":"Y"|"N"}],
+"pol":[{"label":string,"insured":string,"type":"Life-Term"|"Life-Endowment"|"Life-ULIP"|"Health-Family"|"Health-Parents"|"Accident","cover":number,"prem":number,"perm":"Y"|"N"}],
+"goals":[{"label":string,"cost":number,"years":number,"infl":number,"edu":"Y"|"N"}]}
+Notes: rate and infl are decimals (0.09). Do not put loan EMIs or insurance premiums in commit (they are derived). Employer-provided cover has perm "N". Salary is take-home. Bank savings and FDs are Liquid; EPF/PPF are Investment with ret "Y"; gold and vehicles are Personal. "Metro" for Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad.
+DESCRIPTION: ${t}`,{modelTier:'default'});
+  const base=blank();for(const k of Object.keys(j)){if(k in base&&j[k]!=null)base[k]=j[k]}base.A=P.A;base.risk=P.risk;P=base;upd();renderProfile();m.textContent='Profile filled. Check the figures below, then open the Overview.'}
+ catch(err){m.textContent=err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again shortly.':'Could not read that: '+(err.message||err)}finally{b.disabled=false}});
+
+// ---------- routing ----------
+const R_={overview:renderOverview,profile:renderProfile,health:renderHealth,protect:renderProtect,goals:renderGoals,invest:renderInvest,doctor:renderDoctor,discover:renderDiscover,stress:renderStress,plan:renderPlan,ask:()=>{}};
+function show(){let v=location.hash.slice(1);if(!R_[v])v='overview';document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));C=calc(P,v==='goals'?W:{});if(v!=='goals'){/* keep what-ifs local to Goals */}R_[v]();document.querySelector('#nav a.on')?.scrollIntoView({block:'nearest',inline:'center'})}
+addEventListener('hashchange',()=>{show();scrollTo(0,0)});
+$('#bSample').addEventListener('click',()=>{P=sample();W={};upd();show()});
+$('#bClear').addEventListener('click',()=>{P=blank();W={};upd();location.hash='#profile';show()});
+upd();show();
+if(window.claude&&claude.use){claude.use('sample').then(s=>{if(s){AI=s;document.body.classList.add('ai-on');}}).catch(()=>{});claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
