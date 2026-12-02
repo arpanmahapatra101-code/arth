@@ -392,7 +392,7 @@ ${t.slice(0,90000)}`,{modelTier:'complex'});
    ${j.clauses?.length?`<details><summary>Clauses quoted from your policy</summary>${j.clauses.map(c=>`<p class="small"><b>${esc(c.topic)}</b>: “${esc(c.quote)}” <span class="mute">${c.page?'p.'+esc(c.page):''}</span></p>`).join('')}</details>`:''}
    <p class="small good">The claim simulator below now uses these terms.</p>`;
    const y=scrollY;const keep=$('#decOut').innerHTML;renderProtect();$('#decOut').innerHTML=keep;scrollTo(0,y)
-  }catch(err){$('#decOut').innerHTML=`<p class="bad">${esc(err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again in a minute.':'Could not decode: '+(err.message||err))}</p>`}finally{const bb=$('#decAI');if(bb)bb.disabled=false}}
+  }catch(err){$('#decOut').innerHTML=`<p class="bad">${esc(err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again in a minute.':err.code==='busy'?err.message:'Could not decode: '+(err.message||err))}</p>`}finally{const bb=$('#decAI');if(bb)bb.disabled=false}}
  if((b.id==='clAI'||b.id==='hGo')&&!AI){const o=$(b.id==='clAI'?'#clAIo':'#hOut');o.classList.add('on');o.textContent=aiWhy();return}
  if(b.id==='clAI'&&AI){const r=claimSim();aiTo('#clAIo',`Explain to an Indian family, in 6 short plain sentences, why their health insurance claim pays ${inr(r.pay)} on a hospital bill of ${inr(PZ.bill)}. Facts: sum insured ${inr(PZ.si)}; room-rent limit ${r.cap===Infinity?'none':inr(r.cap)+' per day'}; room chosen ${inr(PZ.room)} per day for ${PZ.days} days; non-payable items ${inr(r.nonpay)}; proportionate room-rent deduction ${inr(r.prop)}; sub-limit cut ${inr(r.subCut)}; co-pay ${inr(r.co)}. End with two practical tips to avoid this next time (e.g. choose a room within the limit, upgrade to a policy without room-rent caps). No markdown.`,b)}
  if(b.id==='hGo'&&AI)aiTo('#hOut',`You are Arth, a friendly family financial planner in India. Explain this family's financial health check in ${$('#hLang').value}, in at most 8 short sentences, plain words, no jargon, no markdown. Start with the single most urgent issue. Data: ${JSON.stringify(brief())}`,b)});
@@ -545,17 +545,19 @@ DESCRIPTION: ${t}`,{modelTier:'default'});
  catch(err){m.textContent=err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again shortly.':'Could not read that: '+(err.message||err)}finally{b.disabled=false}});
 
 // ---------- bring-your-own-key AI (Gemini) for copies outside Claude ----------
-function geminiAI(key,model){const call=async(input,opts={},json=false)=>{const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
+function geminiAI(key,model){const callM=async(model,input,opts={},json=false)=>{const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
  const body={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))};if(json)body.generationConfig={responseMimeType:'application/json'};
  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw{code:'network',message:'Could not reach Google. Check your internet connection.'}}
  let j={};try{j=await r.json()}catch(e){}
- if(r.status===429)throw{code:'rate_limited',message:'Free-tier limit reached'};if(!r.ok)throw{code:'api',message:(j.error&&j.error.message)||('HTTP '+r.status)};
+ if(r.status===429)throw{code:'rate_limited',message:'Free-tier limit reached'};if(r.status===503||r.status===500||/high demand|overloaded|unavailable/i.test((j.error&&j.error.message)||''))throw{code:'busy',message:'Google\'s model is busy right now'};if(!r.ok)throw{code:'api',message:(j.error&&j.error.message)||('HTTP '+r.status)};
  const text=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');if(!text)throw{code:'api',message:'The AI returned an empty answer.'};
  if(opts.onText)opts.onText({text,delta:text});return{text}};
- const f=(i,o)=>call(i,o);f.json=async(i,o)=>{const{text}=await call(i,o,true);return JSON.parse(text.replace(/^\s*```(?:json)?\s*/,'').replace(/```\s*$/,''))};return f}
+ const models=[model,...['gemini-flash-lite-latest','gemini-flash-latest'].filter(m=>m!==model)];
+ const tryAll=async(i,o,json)=>{let last;for(const m of models){for(let a=0;a<2;a++){try{const r=await callM(m,i,o,json);return r}catch(e){last=e;if(e.code!=='busy')throw e;await new Promise(z=>setTimeout(z,1500))}}}throw{code:'busy',message:'Google\'s free models are busy right now. Try again in a minute.'}};
+ const f=(i,o)=>tryAll(i,o,false);f.json=async(i,o)=>{const{text}=await tryAll(i,o,true);return JSON.parse(text.replace(/^\s*```(?:json)?\s*/,'').replace(/```\s*$/,''))};return f}
 async function useGemini(key,model,test){const m=$('#gMsg');const g=geminiAI(key,model);
- if(test){m.textContent='Checking the key…';try{await g('Reply with the single word OK.')}catch(err){m.textContent='Key did not work: '+(err.message||err);return}}
- AI=g;AIstate='on';document.body.classList.add('ai-on');m.textContent='AI is on (Gemini '+model+').';}
+ let note='AI is on (Gemini).';if(test){m.textContent='Checking the key… (can take a few seconds if Google is busy)';try{await g('Reply with the single word OK.')}catch(err){if(err.code==='busy')note='Key accepted. Google\'s free models are busy right now, so AI is on but answers may need a retry in a minute.';else{m.textContent=(err.code==='rate_limited'?'Key accepted, but the free-tier limit is reached for now. Try again later.':'Key did not work: '+(err.message||err));return}}}
+ AI=g;AIstate='on';document.body.classList.add('ai-on');m.textContent=note;}
 $('#gSave').addEventListener('click',async()=>{const k=$('#gKey').value.trim(),md=$('#gModel').value.trim()||'gemini-flash-latest';if(!k){$('#gMsg').textContent='Paste your key first.';return}
  try{if($('#gRem').checked){localStorage.setItem('arthGKey',k);localStorage.setItem('arthGModel',md)}else{localStorage.removeItem('arthGKey')}}catch(e){}
  await useGemini(k,md,true)});
