@@ -112,7 +112,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 <section class="view band" id="v-ask">
  <h2>Ask Arth about your plan</h2>
  <p class="lede">Ask anything about your own numbers. Arth answers from your profile and check-up, in the language you choose.</p>
- <div class="noai card soft"><p>The AI chat runs inside the Claude version of Arth. Everything else on this site works without it.</p></div>
+ <div class="noai card soft"><p id="askNo">Connecting to AI…</p></div>
  <div class="ai" style="flex-direction:column;gap:10px">
   <div class="row"><label class="small mute">Answer in <select id="lang" style="width:auto"><option>English</option><option>Hindi</option><option>Odia</option><option>Hinglish</option></select></label></div>
   <div class="chips" id="sugg"></div>
@@ -246,7 +246,8 @@ let P;try{P=JSON.parse(localStorage.getItem('arthP'))}catch(e){}
 if(!P||!P.A)P=sample();
 let W={};let C=calc(P,W);
 const save=()=>{try{localStorage.setItem('arthP',JSON.stringify(P))}catch(e){}};
-let AI=null,DL=null;
+let AI=null,DL=null,AIstate='checking';
+const aiWhy=()=>AIstate==='outside'?'AI features run only in the Claude version of Arth. This copy is running outside Claude (for example on GitHub), so use the Claude link for AI. Everything else works here.':AIstate==='checking'?'AI is still connecting. Try again in a few seconds.':AIstate==='on'?'':'Claude has not switched on AI for this page in this view. Open Arth on its own page in Claude (the open-in-full-page button on the artifact) and allow AI when asked.';
 
 const VIEWS=[['overview','Overview'],['profile','Profile'],['health','Health check'],['protect','Protect'],['goals','Goals'],['invest','Invest'],['doctor','Portfolio doctor'],['discover','Discover'],['stress','Stress test'],['plan','Action plan'],['ask','Ask Arth']];
 $('#nav').innerHTML=VIEWS.map(([k,t])=>`<a href="#${k}" data-v="${k}">${t}</a>`).join('');
@@ -308,8 +309,7 @@ function renderHealth(){const r=C.ratios;
  <div class="scroll"><table class="stack"><thead><tr><th>Ratio</th><th class="n">Value</th><th>Benchmark</th><th>Status</th><th>What it means</th></tr></thead><tbody>${r.map(x=>`<tr><td><b>${x.n}</b><div class="note">${x.f}</div></td><td class="n">${fmtR(x.v,x.fmt)}</td><td class="small">${x.b}</td><td>${pill(x.s)}</td><td class="small">${x.i}</td></tr>`).join('')}</tbody></table></div>
  <div class="grid" style="margin-top:24px"><div><h3>Personal balance sheet</h3>${bar('Liquid',C.liquid,C.assets,L(C.liquid))}${bar('Investments',C.invest,C.assets,L(C.invest))}${bar('Personal use',C.personal,C.assets,L(C.personal))}${bar('Liabilities',C.liab,C.assets,L(C.liab),1)}<p class="small">Net worth <b>${L(C.netWorth)}</b> on total assets of ${L(C.assets)}.</p></div>
  <div><h3>Monthly cash flow</h3>${bar('Income',C.netInc,C.netInc,L(C.netInc))}${bar('Commitments',C.totalC,C.netInc,L(C.totalC),C.totalC/C.netInc>.7)}${bar('Disciplined saving',C.discip,C.netInc,L(C.discip))}${bar('Surplus',Math.max(0,C.surplus),C.netInc,L(C.surplus))}<p class="small">Discretionary spends that could be cut: <b>${L(C.cut)}</b>/month.</p></div></div>
- <div class="card soft" style="margin-top:24px"><h3>Explain my health check</h3><p class="small mute noai">Plain-language explanations run in the Claude version of Arth.</p>
- <div class="row ai"><select id="hLang" style="width:auto"><option>English</option><option>Hindi</option><option>Odia</option><option>Hinglish</option></select><button class="pri" id="hGo" type="button">Explain it simply</button></div><div class="aiout" id="hOut"></div></div>`}
+ <div class="card soft" style="margin-top:24px"><h3>Explain my health check</h3><div class="row"><select id="hLang" style="width:auto"><option>English</option><option>Hindi</option><option>Odia</option><option>Hinglish</option></select><button class="pri" id="hGo" type="button">Explain it simply</button></div><div class="aiout" id="hOut"></div></div>`}
 
 // ---------- protect ----------
 const PZ={si:500000,capType:'percent',capVal:1,copay:0,sub:0,bill:350000,room:9000,days:4,nonpay:.06,linked:.7,txt:''};
@@ -345,11 +345,11 @@ function renderProtect(){const e=endowCalc();
  <div class="card" style="margin-top:24px"><h3>Policy decoder</h3><p>Upload your health policy wording (PDF) or paste its text. Arth finds the clauses that decide how much of a claim is paid: room-rent limits, co-pay, sub-limits, waiting periods and exclusions.</p>
  <div class="row"><input type="file" id="pdfIn" accept=".pdf,.txt" style="width:auto"><span class="small mute" id="pdfMsg"></span></div>
  <textarea id="polTxt" placeholder="…or paste the policy wording here" style="margin-top:8px">${esc(PZ.txt)}</textarea>
- <div class="row" style="margin-top:8px"><button class="pri ai" id="decAI" type="button">Decode with AI</button><button id="decQ" type="button">Quick scan (no AI)</button></div><div id="decOut"></div></div>
+ <div class="row" style="margin-top:8px"><button class="pri" id="decAI" type="button">Decode with AI</button><button id="decQ" type="button">Quick scan (no AI)</button></div><div id="decOut"></div></div>
 
  <div class="card" style="margin-top:24px"><h3>Claim simulator</h3><p class="small mute">See what a hospital bill actually costs you under your policy. The decoder fills these in when it finds them.</p>
  <div class="fields">${[['si','Sum insured ₹'],['capType','Room-rent limit','s',[['percent','% of sum insured per day'],['fixed','₹ per day'],['none','No limit']]],['capVal','Limit value (% or ₹)'],['copay','Co-pay %'],['sub','Sub-limit for this treatment ₹ (0 = none)'],['bill','Hospital bill ₹'],['room','Room rent you chose ₹/day'],['days','Days admitted'],['nonpay','Non-payable items % of bill'],['linked','Share of bill linked to room %']].map(([k,l,ty,o])=>`<label class="f">${l}${ty==='s'?`<select data-z="${k}">${o.map(([v,t])=>`<option value="${v}"${PZ[k]===v?' selected':''}>${t}</option>`).join('')}</select>`:`<input type="number" step="any" data-z="${k}" value="${/nonpay|linked/.test(k)?+(PZ[k]*100).toFixed(1):PZ[k]}">`}</label>`).join('')}</div><div id="clOut"></div>
- <div class="ai" style="margin-top:8px"><button id="clAI" type="button">Explain this claim in plain words</button></div><div class="aiout" id="clAIo"></div></div>`;
+ <div style="margin-top:8px"><button id="clAI" type="button">Explain this claim in plain words</button></div><div class="aiout" id="clAIo"></div></div>`;
  renderClaim()}
 $('#v-protect').addEventListener('input',e=>{const el=e.target;
  if(el.dataset.e){P.endow[el.dataset.e]=el.dataset.e==='alt'?+el.value/100:+el.value;save();clearTimeout(window._et);window._et=setTimeout(()=>{const y=scrollY;renderProtect();scrollTo(0,y);const f=document.querySelector(`[data-e="${el.dataset.e}"]`);f?.focus()},700)}
@@ -370,6 +370,7 @@ function quickScan(t){const sents=[];let page=1;t.split(/(?<=[.;])\s+|\n/).forEa
 $('#v-protect').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=($('#polTxt')?.value||'').trim();
  if(b.id==='decQ'){if(!t){$('#decOut').innerHTML='<p class="bad">Upload or paste the policy wording first.</p>';return}const r=quickScan(t);
   $('#decOut').innerHTML=`<p class="small mute">Keyword scan: the sentences most likely to matter. Read each one against your situation.</p>`+r.map(x=>`<h3 style="margin-top:14px">${x.k} ${x.hits.length?'':'<span class="pill p-mid">not found</span>'}</h3>${x.hits.map(h=>`<p class="small">“${esc(h.s.slice(0,320))}” <span class="mute">p.${h.page}</span></p>`).join('')}`).join('')}
+ if(b.id==='decAI'&&!AI){$('#decOut').innerHTML=`<p class="bad">${esc(aiWhy())}</p>`;return}
  if(b.id==='decAI'&&AI){if(!t){$('#decOut').innerHTML='<p class="bad">Upload or paste the policy wording first.</p>';return}b.disabled=true;$('#decOut').innerHTML='<p class="mute">Reading the policy…</p>';
   try{const j=await AI.json(`You are an expert on Indian health insurance policy wordings. Read the policy text below and extract the terms that decide claim payouts. Return ONLY JSON with this shape:
 {"plan_name":string|null,"insurer":string|null,"sum_insured":number|null,"room_rent":{"type":"percent"|"fixed"|"category"|"none"|"unknown","value":number|null,"text":string},"icu_limit":string|null,"copay_percent":number,"copay_text":string|null,"waiting":{"initial_days":number|null,"pre_existing_months":number|null,"specific_disease_months":number|null},"sub_limits":[{"item":string,"limit":string}],"key_exclusions":[string],"restoration":string|null,"no_claim_bonus":string|null,"red_flags":[{"issue":string,"why_it_matters":string}],"clauses":[{"topic":string,"quote":string,"page":number|null}]}
@@ -386,6 +387,7 @@ ${t.slice(0,90000)}`,{modelTier:'complex'});
    <p class="small good">The claim simulator below now uses these terms.</p>`;
    const y=scrollY;const keep=$('#decOut').innerHTML;renderProtect();$('#decOut').innerHTML=keep;scrollTo(0,y)
   }catch(err){$('#decOut').innerHTML=`<p class="bad">${esc(err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again in a minute.':'Could not decode: '+(err.message||err))}</p>`}finally{const bb=$('#decAI');if(bb)bb.disabled=false}}
+ if((b.id==='clAI'||b.id==='hGo')&&!AI){const o=$(b.id==='clAI'?'#clAIo':'#hOut');o.classList.add('on');o.textContent=aiWhy();return}
  if(b.id==='clAI'&&AI){const r=claimSim();aiTo('#clAIo',`Explain to an Indian family, in 6 short plain sentences, why their health insurance claim pays ${inr(r.pay)} on a hospital bill of ${inr(PZ.bill)}. Facts: sum insured ${inr(PZ.si)}; room-rent limit ${r.cap===Infinity?'none':inr(r.cap)+' per day'}; room chosen ${inr(PZ.room)} per day for ${PZ.days} days; non-payable items ${inr(r.nonpay)}; proportionate room-rent deduction ${inr(r.prop)}; sub-limit cut ${inr(r.subCut)}; co-pay ${inr(r.co)}. End with two practical tips to avoid this next time (e.g. choose a room within the limit, upgrade to a policy without room-rent caps). No markdown.`,b)}
  if(b.id==='hGo'&&AI)aiTo('#hOut',`You are Arth, a friendly family financial planner in India. Explain this family's financial health check in ${$('#hLang').value}, in at most 8 short sentences, plain words, no jargon, no markdown. Start with the single most urgent issue. Data: ${JSON.stringify(brief())}`,b)});
 
@@ -543,7 +545,11 @@ addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 $('#bSample').addEventListener('click',()=>{P=sample();W={};upd();show()});
 $('#bClear').addEventListener('click',()=>{P=blank();W={};upd();location.hash='#profile';show()});
 upd();show();
-if(window.claude&&claude.use){claude.use('sample').then(s=>{if(s){AI=s;document.body.classList.add('ai-on');}}).catch(()=>{});claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}
+(async()=>{let t=0;while(!(window.claude&&window.claude.use)&&t<50){await new Promise(r=>setTimeout(r,200));t++}
+ if(!(window.claude&&window.claude.use)){AIstate='outside';$('#askNo').textContent=aiWhy();return}
+ claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+ try{const s=await claude.use('sample');if(s){AI=s;AIstate='on';document.body.classList.add('ai-on')}else AIstate='null'}catch(e){AIstate='null'}
+ $('#askNo').textContent=aiWhy()})();
 }
 </script>
 </body>
