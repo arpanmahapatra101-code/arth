@@ -280,7 +280,7 @@ function renderProfile(){
   if(k==='commit')h+=C.comm.filter(c=>c.auto).map(c=>`<tr class="mute"><td>${esc(c.label)}</td><td class="n">${inr(c.fixed)}</td><td></td><td></td><td></td><td>${c.type}</td><td></td></tr>`).join('');
   h+=`</tbody></table></div><button type="button" data-add="${k}" style="margin-top:8px">Add row</button></details>`}
  h+=`<details class="sec"><summary>Assumptions</summary><div class="fields">${AF.map(([k,l,ty])=>`<label class="f">${esc(l)}${ty==='p'?' (%)':''}${inp(P.A[k],ty,null,`data-a="${k}" data-ty="${ty}"`)}</label>`).join('')}</div></details>`;
- $('#profForm').innerHTML=h}
+ const f=$('#profForm'),was={},y=scrollY;f.querySelectorAll('details.sec').forEach(d=>was[d.querySelector('summary').textContent]=d.open);f.innerHTML=h;if(Object.keys(was).length){f.querySelectorAll('details.sec').forEach(d=>{const k=d.querySelector('summary').textContent;if(k in was)d.open=was[k]});scrollTo(0,y)}}
 const rd=(el)=>{const ty=el.dataset.ty;return ty==='n'?(el.value===''?'':+el.value):ty==='p'?(+el.value)/100:ty==='s'||ty==='t'?el.value:el.value};
 $('#profForm').addEventListener('input',e=>{const el=e.target;
  if(el.dataset.p)P[el.dataset.p]=rd(el);else if(el.dataset.k)P[el.dataset.k][+el.dataset.i][el.dataset.c]=rd(el);else if(el.dataset.a)P.A[el.dataset.a]=rd(el);else if(el.dataset.r)P.risk[el.dataset.r]=+el.value;else return;
