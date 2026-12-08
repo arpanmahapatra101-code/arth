@@ -393,9 +393,10 @@ ${t.slice(0,90000)}`,{modelTier:'complex'});
    <p class="small good">The claim simulator below now uses these terms.</p>`;
    const y=scrollY;const keep=$('#decOut').innerHTML;renderProtect();$('#decOut').innerHTML=keep;scrollTo(0,y)
   }catch(err){$('#decOut').innerHTML=`<p class="bad">${esc(err.code==='not_granted'?'AI access was not granted.':err.code==='rate_limited'?'Too many requests – try again in a minute.':err.code==='busy'?err.message:'Could not decode: '+(err.message||err))}</p>`}finally{const bb=$('#decAI');if(bb)bb.disabled=false}}
- if((b.id==='clAI'||b.id==='hGo')&&!AI){const o=$(b.id==='clAI'?'#clAIo':'#hOut');o.classList.add('on');o.textContent=aiWhy();return}
+ if(b.id==='clAI'&&!AI){const o=$('#clAIo');o.classList.add('on');o.textContent=aiWhy();return}
  if(b.id==='clAI'&&AI){const r=claimSim();aiTo('#clAIo',`Explain to an Indian family, in 6 short plain sentences, why their health insurance claim pays ${inr(r.pay)} on a hospital bill of ${inr(PZ.bill)}. Facts: sum insured ${inr(PZ.si)}; room-rent limit ${r.cap===Infinity?'none':inr(r.cap)+' per day'}; room chosen ${inr(PZ.room)} per day for ${PZ.days} days; non-payable items ${inr(r.nonpay)}; proportionate room-rent deduction ${inr(r.prop)}; sub-limit cut ${inr(r.subCut)}; co-pay ${inr(r.co)}. End with two practical tips to avoid this next time (e.g. choose a room within the limit, upgrade to a policy without room-rent caps). No markdown.`,b)}
- if(b.id==='hGo'&&AI)aiTo('#hOut',`You are Arth, a friendly family financial planner in India. Explain this family's financial health check in ${$('#hLang').value}, in at most 8 short sentences, plain words, no jargon, no markdown. Start with the single most urgent issue. Data: ${JSON.stringify(brief())}`,b)});
+});
+$('#v-health').addEventListener('click',e=>{const b=e.target.closest('#hGo');if(!b)return;if(!AI){const o=$('#hOut');o.classList.add('on');o.textContent=aiWhy();return}aiTo('#hOut',`You are Arth, a friendly family financial planner in India. Explain this family's financial health check in ${$('#hLang').value}, in at most 8 short sentences, plain words, no jargon, no markdown. Start with the single most urgent issue. Data: ${JSON.stringify(brief())}`,b)});
 
 // ---------- goals ----------
 function renderGoals(){const w={eqRet:W.eqRet??P.A.eqRet,retAge:W.retAge??P.retAge,extra:W.extra??0};
